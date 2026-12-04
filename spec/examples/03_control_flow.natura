@@ -1,0 +1,46 @@
+# Natura 0.5 — Example 3: conditions, pattern matching, iteration, early exit
+# Demonstrates: if / otherwise / chained branches, match, for each with position,
+# repeat, while, repeat until, stop, skip, and block-local scope.
+
+The retry count is an Integer, initially 0.
+
+Task: Grade the students
+
+The input includes:
+    students, which is a collection of Student
+    a pass mark, which is an Integer, which is 60 by default
+
+For each student at position rank in students
+    If the student's score is at least the pass mark
+        Set the student's enrollment status to "passed".
+    Otherwise, if the student's score is at least (the pass mark minus 10)
+        Set the student's enrollment status to "borderline".
+    Otherwise
+        Set the student's enrollment status to "failed".
+    The condition ends.
+
+    If rank is greater than 100
+        Stop the iteration.
+    The condition ends.
+The iteration ends.
+
+Match the pass mark against:
+    when 60
+        Store "standard" as the grading policy.
+    otherwise
+        Store "custom" as the grading policy.
+The condition ends.
+
+# A fixed repetition always terminates (S-425).
+Repeat 3 times
+    Increase the retry count by 1.
+The iteration ends.
+
+# A conditional repetition must make progress through an observable state change (S-426).
+While the count of the queue is greater than 0
+    Remove the first element of the queue from the queue.
+The iteration ends.
+
+Repeat until the count of the queue is equal to 0
+    Skip to the next job.
+The iteration ends.

@@ -1,0 +1,61 @@
+# Natura 0.5 — Example 4: collections, queries, aggregation, set operations
+# Demonstrates: collection types with cardinality, find family, filtering, mapping,
+# sorting, set operations and their deterministic order, empty-aggregate behaviour,
+# lazy and infinite collections, and positional access.
+
+A Score is an Integer between 0 and 100.
+
+The scores are [85, 92, 76, 58, 95].
+
+The passing scores are the scores that are at least 60.
+
+The excellent score count is the count of the scores that are greater than 90.
+
+# Find any is a synonym of Find the first: both select the first match in traversal order (S-337).
+Find any score whose is greater than 90.
+Store the result as the first excellent score.
+
+Find none score whose is greater than 100.
+Store the result as the out of range check.
+
+# A search with no match yields an empty collection, not a failure (S-340).
+Find all score whose is greater than 100.
+Store the result as the impossible scores.
+
+# Minimum, maximum and average fail on an empty collection; the optional form yields nothing (S-357, S-358).
+The best score is the maximum of the scores.
+The worst score is the minimum of the scores.
+The typical score is the average of the impossible scores, or nothing.
+
+Sort the scores from highest to lowest.
+Store the result as the ranked scores.
+
+The first score is the first element of the ranked scores.
+The top three scores are the first 3 of the ranked scores.
+The middle scores are the elements of the ranked scores from position 2 to 4.
+
+# Mapping preserves input order (S-343).
+Task: Calculate square
+
+The input is an Integer.
+
+The result is the input multiplied by the input.
+
+Apply Calculate square to each number in [2, 3, 4].
+Store the result as the squares.
+
+# Set operations derive their order only from the left operand (S-353).
+The class a students are ["Tom", "Ada", "Jack"].
+The class b students are ["Ada", "Zoe"].
+
+The both classes are the elements common to the class a students and the class b students.
+The either class is the union of the class a students and the class b students.
+The only class a is the class a students without the class b students.
+
+# Lazy and infinite collections must be consumed with a bound (S-376, S-377).
+The passing scores are a lazy collection containing the scores that are at least 60.
+
+The natural numbers are an infinite collection beginning at 1, increasing by 1.
+
+Materialize the first 100 of the natural numbers as a collection.
+Store the result as the first hundred numbers.

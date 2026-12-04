@@ -1,0 +1,39 @@
+# Natura 0.5 — Example 7a: module Reports
+# Demonstrates: module declaration, exports, effect declarations, and a public task.
+
+Module: Reports
+
+Exports:
+    the task Generate a report
+    the task Calculate the average
+
+Task: Calculate the average
+
+The input is a collection of Integers.
+
+The result is the total of the input divided by the count of the input.
+
+The result may be cached.
+
+Task: Generate a report
+
+The input includes:
+    a title, which is Text
+    scores, which is a collection of Integers
+
+Effects:
+    File access:
+        Create files in the reports folder.
+
+Run the task Calculate the average with scores.
+
+Store the result as the report average.
+
+Run the task Create a file from Files with "reports" and the title.
+Store the result as the report file.
+
+Run the task Write to a file from Files with the report file and the report average.
+
+Run the task Close a file from Files with the report file.
+
+The result is the report average.

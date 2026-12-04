@@ -1,0 +1,59 @@
+# Natura 0.5 — Example 5: rules and events
+# Demonstrates: rule declaration with quantified conditions, evaluation modes,
+# rule status inspection, unnamed rules, change-triggered events, occurrence-triggered
+# events, and event effects.
+
+A Score is an Integer between 0 and 100.
+
+A Student is a person with:
+    a name, which is Text
+    a score, which is a Score, which may change
+
+Tom is a Student.
+Tom's score is 95.
+
+# A named rule with a universal condition, evaluated before every commit (S-466, S-469).
+Rule: Valid scores
+
+Every score in the scores must be between 0 and 100.
+
+Evaluate before commit.
+
+# A rule that relates two collections (S-463, S-135).
+Rule: Consistent enrollment
+
+Every student in the enrolled students must exist in the registered students.
+
+Evaluate on change.
+
+# An unnamed rule: identified by position, on-demand only, not referenceable (S-478).
+A student passes when their score is at least 60.
+
+Task: Inspect the rules
+
+Check the rule Valid scores.
+Store the result as the score rule status.
+
+If the score rule status is the same as violated
+    Return an error explaining the problem.
+The condition ends.
+
+The result is the score rule status.
+
+# A change-triggered event fires once per committed change set, after the commit (S-481).
+Event: Score changed
+
+Whenever a student's score changes, carrying the student and the old value and the new value
+
+Raise Score adjusted with the student and the new value.
+
+# An occurrence-triggered event fires only when raised explicitly (S-482).
+Event: Score adjusted
+
+Whenever Score adjusted is raised
+
+Effects:
+    Notifications:
+        Send a notification to the teacher.
+
+Send a notification to the teacher with "A score was adjusted".
