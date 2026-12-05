@@ -16,7 +16,7 @@ Effects:
     Notifications:
         Send a notification to the report owner.
 
-Try to calculate the average of the scores.
+Try to run the task Calculate the average with the scores.
 
 If the attempt fails
     Send a notification to the report owner with "The report could not be generated".
@@ -62,3 +62,9 @@ Task: Simulate a morning
 Use the clock the test clock.
 
 Advance the test clock by 1 day.
+
+Task: Calculate the average
+
+The input is scores, which is a collection of Integers.
+
+The result is the average of the scores.

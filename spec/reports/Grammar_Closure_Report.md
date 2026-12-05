@@ -6,6 +6,9 @@
 `spec/reference/Canonical_Syntax_Reference.md`.
 **Status:** structural closure achieved; a closed list of specification-level questions remains
 open and is enumerated in §7. No semantic rule was changed.
+**Round 2 (Acceptance Fix):** the six findings of the independent review are resolved in §11 —
+five issues closed, one (`Use` binding) carried as adjudication item A-1, and the effect phrase
+diagnosed without being refactored.
 
 **What "closure" means here, and what it does not mean.** Closure is a property of the
 reference graph: every nonterminal a production mentions is defined, every production is
@@ -252,6 +255,9 @@ Two additions in §7, both required by S-673's "stated rule" mechanism:
 inspection of every alternative). `Pending` means the production is structurally closed but its
 surface or its category assignment awaits a specification decision listed in §7.
 
+Status in this table is the Round-1 status. Three `Pending` rows (`expectStmt`, `openStmt`,
+`retryStmt`) were resolved in Round 2: see §11.1 and the Round-2 rows at the end of the table.
+
 | Grammar Production | Related Rule | Change Type | Status |
 |---|---|---|---|
 | `program` | S-138, S-139 | Modified (chain closed) | Verified |
@@ -383,6 +389,18 @@ surface or its category assignment awaits a specification decision listed in §7
 | `attemptTest` | S-565, S-569 | Added | Verified |
 | `matchExpr` (reference in `primary`) | S-398 | Modified | Verified |
 | `predicate` | S-391, S-459 | Unchanged | Verified |
+| `testDecl` | S-649, S-692, S-693 | Modified (Round 2: `expectClause`) | Verified |
+| `expectClause` | S-649, S-693 | Renamed from `expectStmt` (Round 2) | Verified |
+| `eventDecl` | S-216, S-479, S-489 | Modified (Round 2: retry clause) | Verified |
+| `ifStmt` | S-386, S-388, S-309, S-565, S-566, S-568 | Modified (Round 2: attempt-test alternative) | Verified |
+| `attemptBranch` | S-568, S-695 | Added (Round 2) | Verified |
+| `tryStmt` | S-309, S-310, S-567 | Modified (Round 2: retry clause; bare `Try` removed) | Verified |
+| `useClause` | S-568, S-695 | Added (Round 2) | Verified |
+| `retryClause` | S-489, S-567, S-694 | Added (Round 2) | Verified |
+| `actionStmt` | S-174, S-694 | Modified (Round 2: `retryStmt` removed) | Verified |
+| `effectAction` | S-482, S-605, S-618 | Modified (Round 2: `openStmt` removed) | Verified |
+| `openStmt` | — | Removed (Round 2; no rule states an opening form) | Verified (absent) |
+| `retryStmt` | — | Removed (Round 2; see S-694) | Verified (absent) |
 
 Productions not listed are unchanged and already had valid references.
 
@@ -397,7 +415,7 @@ Productions not listed are unchanged and already had valid references.
 | 3. Binding | `binding` | Yes | Value binding and S-339 filtering. |
 | 4. Fact / assertion | `fact` | Yes | Possessive only, which is exactly what distinguishes it from a declaration (S-240). |
 | 5. Query | `findStmt`, `whichStmt`, `howManyStmt`, `whatIsStmt`, `isStmt`, `checkRuleStmt`, `checkWhetherStmt` | Yes | A `find` at statement position is a query; the same surface in a value position is `queryExpr` (S-433). |
-| 6. Action | `invocation`, `creation`, `mutation`, `deletion`, `effectAction`, `validation`, `collectionAction`, `clockAction`, `taskControl`, `retryStmt` | Yes | `retryStmt`'s category is an explicit assignment (U-19). |
+| 6. Action | `invocation`, `creation`, `mutation`, `deletion`, `effectAction`, `validation`, `collectionAction`, `clockAction`, `taskControl` | Yes | `retryStmt` was removed in Round 2: `Retry` is a policy clause (S-694), not an action (U-19). |
 | 7. Directive | `exportDirective`, `cacheDirective`, `evaluateDirective`, `clockDirective`, `cacheExpiryDirective` | Yes | Closed to S-225 plus S-315. |
 | 8. Control flow | `ifStmt`, `matchExpr`, `iterationStmt`, `tryStmt`, `returnStmt`, `stopStmt`, `skipStmt`, `txStmt`, `parallelStmt` | Yes | `endMarker` is a closer of this category, not a category. |
 
@@ -423,10 +441,11 @@ grammar. The following are now **derivable**:
 | §16 | `Rule:` with quantified conditions and `Evaluate …` | `ruleDecl`, `quantifiedCondition`, `evaluateDirective` |
 | §17 | `Event:`, change and occurrence triggers, payload, `Raise`, effects | `eventDecl`, `changeTrigger`, `occurrenceTrigger`, `payloadClause`, `raiseStmt` |
 | §18 | `Every day at 09:00 in the … zone` | `scheduleTrigger`, `recurrence` |
+| §19 | `Try to run the task … with …`, `If the attempt fails`, `If the attempt fails with a ⟨Type⟩`, `Otherwise, if the attempt fails`, `Use ⟨expression⟩`, `Store the result of the attempt as …`, `The condition ends.`, `The attempt ends.` | `tryStmt`, `ifStmt` (attempt alternative), `attemptBranch`, `attemptTest`, `useClause`, `endMarker` |
 | §20 | `Begin a transaction` / `Abort the transaction` | `txStmt` |
 | §21 | `In parallel`, `a shared Integer`, `a channel carrying Decimals` | `parallelStmt`, `compoundType` |
 | §22 | `Module:`, `Uses:`, `Exports:`, `Export the task …`, `the task … from Module` | `module`, `usesDecl`, `exportsDecl`, `exportDirective`, `qualifiedRef` |
-| §23 | `Test:`, `Expect … otherwise …` | `testDecl`, `expectStmt` |
+| §23 | `Test:`, `Expect … otherwise …` | `testDecl`, `expectClause` |
 
 The following reference or example constructs are **not derivable**, and are deliberately not
 "fixed" by broadening the grammar. Each is recorded in §7:
@@ -435,8 +454,8 @@ The following reference or example constructs are **not derivable**, and are del
 |---|---|---|---|
 | `A student passes when their score is at least 60.` | S-478; example 05 | No category among S-174's eight; S-478 itself says the canonical form is a named `Rule:` | U-06 |
 | `Return an error explaining the problem.` | reference §19; examples 05, 06, 08 | No expression form constructs an error value | U-04 |
-| `Try to calculate the average of the scores.` | S-309; reference §19 | `calculate the average of the scores` is a bare verb phrase, not an action production | U-05 |
-| `Use the previous average.` | S-568; reference §19; examples 05, 06 | No production and no category | U-03 |
+| `Try to calculate the average of the scores.` | S-309; reference §19 (Round-1 text) | `calculate the average of the scores` is a bare verb phrase, not an action production. **Removed in Round 2:** all three occurrences now read `Try to run the task Calculate the average with the scores.`, which is derivable (`tryStmt` → `actionStmt` → `invocation`). | U-05 (closed) |
+| `Use the previous average.` | S-568; reference §19 | No production and no category. **Closed in Round 2:** `useClause`, reachable only from a failure branch (S-695); the value-binding question is A-1. | U-03 (syntax closed) |
 | `Modify the program state.` | reference §10; examples 06, 08 | `modify` is not in the closed operation set of S-585 | U-01 |
 | `a student number, which is Text, which is the identity key` | S-236; example 08 | Type-member completeness is a later stage | U-13 |
 | `must have a unique student number` | example 08 | S-459 does not define the syntax of `⟨condition⟩` for this form | U-08 |
@@ -477,6 +496,8 @@ makes it a clause of `testDecl`, not a statement, so the eight-category closure 
 *Options:* (a) treat `Expect` as a Directive (a non-executable assertion about a test);
 (b) declare test clauses outside S-174.
 *Recommendation:* (b) with one sentence added to S-174 or S-649.
+**Resolved in Round 2 — option (b):** S-174 is now scoped to statements, and S-692/S-693 make
+`Expect` a body clause of `testDecl` only. See §11.1.
 
 **U-03 — `Use ⟨expression⟩.` (S-568) has no production or category.**
 S-568 says a fallback value is expressed "with ordinary conditional machinery" and shows
@@ -485,6 +506,9 @@ S-568 says a fallback value is expressed "with ordinary conditional machinery" a
 (b) define `Use` as a binding variant.
 *Recommendation:* (a); S-568's own argument ("the branch is already where the decision is
 written") supports a binding.
+**Resolved in Round 2 — neither option:** `Use` is now a failure-branch clause (S-695) with no
+state change and no binding; the value-flow question is carried as adjudication item A-1. See
+§11.4.
 
 **U-04 — There is no error-construction expression.**
 S-311/S-561 require explicit construction of an error value, and the canonical reference writes
@@ -500,6 +524,10 @@ S-309 shows `Try to calculate the average of the scores.` The grammar accepts an
 (example 08) but not a bare verb phrase.
 *Recommendation:* canonicalise S-309's illustration to
 `Try to run the task Calculate the average with the scores.`; no grammar change.
+**Resolved in Round 2:** the illustration in S-309 and reference §19, and example 06, now use
+`Try to run the task …`. The grammar keeps the closed Action set after `try to` and was **not**
+narrowed to invocations only; the reasons are in §11.5. Requiring a failure branch stays a
+semantic requirement (S-310), so the `UnhandledAttempt` diagnostic is still reachable.
 
 **U-06 — Unnamed rules.**
 S-478 allows a condition sentence outside a `Rule:` header and then says its canonical form is a
@@ -534,6 +562,9 @@ possessive-without-`'s` form (`their ⟨property⟩`).
 The grammar's statement table lists `open …` and S-618 defines `Close ⟨handle⟩.`, but no rule
 states the opening form. The production `openStmt = 'open' ⟨NAME⟩` is therefore provisional.
 *Recommendation:* state the opened-handle form in S-618 (for example `Open ⟨name⟩ as ⟨handle⟩.`).
+**Resolved in Round 2:** `openStmt` was removed, because no rule states an opening form and
+inventing one would add a mechanism. `closeStmt` stays (S-618). The missing library-call surface
+is carried as U-22. See §11.3.
 
 **U-11 — Tier-2 forms still present in the canonical grammar.**
 The canonical grammar contains `set`, `increase`/`decrease`, `either … or`, `List`,
@@ -597,6 +628,9 @@ grammar choice.
 S-489/S-567 define `Retry …` but S-174 names no head for it. It is classified as an Action
 because it causes repeated performance of an attempt.
 *Recommendation:* confirm the assignment or name it in S-174.
+**Resolved in Round 2:** `Retry` is not an Action and not a statement. S-694 makes it a bounded
+policy clause, legal only after an event trigger (S-489) or after the attempted action of a `Try`
+(S-567). See §11.2.
 
 **U-20 — `the result of the task`.**
 Examples 07b and 08 bind `Store the result of the task as …`. S-300 defines the result handle
@@ -604,6 +638,15 @@ but does not spell the surface. The grammar accepts both `the result/error of th
 (S-309) and `… of the task`.
 *Recommendation:* confirm the surface in S-300, or change the examples to
 `Store the result as …`.
+
+**U-21 — Library operations have no surface form.** *(added in Round 2)*
+S-643 (`keyed by`, `zip`, `chunked into ⟨n⟩`, `windowed over ⟨n⟩`), S-645 (`Open`, `read all`,
+`write`, `append`), S-647 and S-650 name standard-library operations, but 0.5 defines no
+production for calling one. Every such operation is reachable only through a declared task
+wrapper. Removing `openStmt` in Round 2 (U-10) exposed this gap; it did not create it.
+*Recommendation:* specify the library-call form in Part XX, or state explicitly that a library
+operation is reachable only through a declared task. This is a specification decision, not a
+grammar repair, and it is the reason no `Open` statement was invented.
 
 ---
 
@@ -618,7 +661,7 @@ Recorded, not acted on (the task brief defers them):
 | Decimal lexical rules | `decLit` unchanged. |
 | Type-member six forms | `member` still has three alternatives (U-13). |
 | Event-trigger coverage | `trigger` is closed to S-480's three kinds; the missing forms are U-07. |
-| Test independence and fixtures | `testDecl`/`expectStmt` added; fixture semantics untouched. |
+| Test independence and fixtures | `testDecl`/`expectClause` added; fixture semantics untouched. |
 | Rule-by-rule coverage table | The production tracking table (§4) is a grammar trace, not the rule-coverage table of S-676. |
 | Lexer and parser | Not started. The grammar is a specification, not an implementation. |
 
@@ -636,14 +679,20 @@ A checker was added at `tools/check_grammar.ps1`. It checks:
 3. `program` exists and its right-hand side contains `EOF`;
 4. every production is reachable from `program` (with `comment` exempt as pre-lexical, S-168);
 5. the eight S-174 categories are reachable from `statement`;
-6. every production has balanced parentheses.
+6. every production has balanced parentheses;
+7. each body clause of S-692 (`expectClause`, `retryClause`, `useClause`) is defined and referenced
+   only from the productions that own it, and the removed productions (`openStmt`, `retryStmt`) are
+   neither defined nor referenced;
+8. the grammar does not assert a determinism result it has not established
+   (no `unambiguous by construction` claim, no `proves`, no `has passed S-673`), and it does keep
+   `S-673 remains in force` and an explicit non-claim.
 
 Command and result (executed on 2026-12-05, PowerShell 7):
 
 ```
 > pwsh -NoProfile -File tools\check_grammar.ps1
 Grammar: D:\22739\Documents\Developing\Natura\spec\grammar\Natura_Formal_Grammar.md
-Productions: 174
+Productions: 175
 
 [1] Undefined nonterminal references: 0
 [2] Duplicate production definitions: 0
@@ -659,9 +708,18 @@ Productions: 174
     - directive    ok
     - controlStmt  ok
 [6] Productions with unbalanced parentheses: 0
+[7] Body-clause confinement problems: 0
+[8] Determinism-claim problems: 0
 
 RESULT: reference graph closed (static check only).
 ```
+
+Checks 7 and 8 were exercised on a deliberately broken copy of the grammar (a `useClause`
+reference added to `statement`, an `openStmt` reference added, and the old
+`Every production is unambiguous by construction` sentence restored). The run reported five
+issues — `openStmt` unresolved, `useClause` referenced from `statement`, `openStmt` still
+referenced, and two overstated determinism claims — and exited 1. The checks are therefore not
+vacuous.
 
 The checker is a reference-graph check. It does **not** prove that the grammar is unambiguous,
 that a given sentence derives, or that the token-level rules are implementable. Those are marked
@@ -691,6 +749,277 @@ statement chain, eight and only eight statement categories with production suppo
 added or modified production traced to a rule. No semantic rule was changed, and no new language
 mechanism was introduced: the closed registries of S-174, S-480 and S-585 are preserved exactly.
 
-Closure is **not** a claim of implementability. Twenty specification-level questions remain in
-§7 — one of them (U-01, `modify`) is the explicitly protected case — and the deferred items of
-§8 must be resolved before a deterministic parser can be written.
+Closure is **not** a claim of implementability. Twenty-one specification-level questions are listed
+in §7 — one of them (U-01, `modify`) is the explicitly protected case — and the deferred items of
+§8 must be resolved before a deterministic parser can be written. Round 2 (§11) closed five of the
+twenty-one (U-02, U-03, U-05, U-10, U-19); the other sixteen, plus the new U-21 and the adjudication
+item A-1, remain open.
+
+---
+
+## 11. Acceptance Fix — Round 2
+
+**Scope.** This round resolved the six acceptance findings of the independent review of Round 1. It
+did not restructure the grammar, did not open a ninth statement category, did not touch the closed
+registries of S-584/S-585 or S-480, did not change the meaning of any published rule, and did not
+start the Deterministic Parsing stage.
+
+**One mechanism was added, not three.** The review's six items reduce to a single missing concept.
+S-174 says every logical line is a statement in one of eight categories. Three specification lines
+are legal only inside a construct and are none of the eight: `Expect` (S-649), `Retry` (S-489,
+S-567), and `Use` (S-568). Instead of opening a ninth category, or inventing three unrelated
+answers, Round 2 adds one closed concept — the **body clause** (S-692) — with exactly three
+members, each confined by grammar to its owner. S-174 is scoped to statements in one added
+sentence. That single change is what answers U-02, U-19 and U-03.
+
+### 11.1 Resolution table
+
+| Issue | Original Problem | Resolution | Rule Reference | Status |
+|---|---|---|---|---|
+| U-02 | `Expect` was reachable only from `testDecl`, but the report described it as "unclassified by S-174", and S-174 says *every* logical line is one of eight categories — so the grammar and the rule contradicted each other. | `Expect` is a body clause of `testDecl` and of nothing else. S-174 now excludes body clauses explicitly; S-692 defines the class; S-693 states the five properties the review required (test-only, not a program line, never outside `Test:`, no state change, failure affects only the test result). The grammar keeps it reachable only from `testDecl`; a misplaced one is `MisplacedClause`. | S-174, S-649, S-692, S-693 | **Closed** |
+| U-10 | `openStmt = 'open' ⟨NAME⟩` existed, but no rule states an opening form. S-618 defines only release by `Close ⟨handle⟩.`; S-645 names `Open` as a *library operation*. Keeping the production would have made the grammar normative for a form with no semantics (S-672). | Production removed, with its references in `effectAction` and in the head table. `closeStmt` is kept (S-618). No `Open` semantics was invented. `open` remains an effect-operation
+word (S-585), which is a different position. The underlying gap — library operations have no surface
+form — is recorded as U-21. | S-618, S-645, S-585 | **Closed** (production removed) |
+| U-19 | `retryStmt` was classified as Action "because it causes a repeated attempt". S-489 calls `Retry …` a *declared policy* with a count fixed at entry; S-567 speaks of the attempt being retried. Neither names an operation, and neither has a subject the way `Cancel the task X` does. The Action assignment was inferred from the English verb form. | `Retry` is a bounded policy clause, not an action (S-694). The production is `retryClause`, confined to exactly two positions: immediately after an event trigger (S-489) and immediately after the attempted action of a `Try` (S-567). `retryStmt` is removed from `actionStmt`. The count is `intLit`, because S-567 fixes it at entry. `UnboundedRetry` (S-489) is preserved. | S-489, S-567, S-174, S-694 | **Closed** |
+| U-03 | S-568 states `Use ⟨expression⟩.` "inside a failure branch", but the grammar had no production and no category for it, so the form was not derivable at all. | `useClause` is defined and reachable only through `attemptBranch`, which is reachable only from the attempt-test alternative of `ifStmt`; at most one per branch. S-695 fixes placement, forbids binding and state change, forbids using it to make `the result of the attempt` available on failure (S-309 unchanged), and requires an effect-free expression. | S-568, S-309, S-565, S-569, S-695 | **Closed for syntax and confinement**; value binding **Open** as A-1 |
+| U-05 | S-309's illustration `Try to calculate the average of the scores.` was not derivable, because `calculate …` is not an Action — there is no implicit task invocation (§24 of the reference). The grammar accepted any Action after `try to`. | The reviewed option A (restrict `try to` to task invocation) was **rejected** with reasons (§11.5). The grammar keeps the closed Action set; S-309, reference §19 and example 06 now use `Try to run the task Calculate the average with the scores.`; example 06 declares that task. Requiring a failure branch stays semantic (S-310), so `UnhandledAttempt` remains reachable. | S-309, S-310, S-245, S-300, S-174 | **Closed** |
+| S-673 | The grammar opened with "Every production is unambiguous by construction", which asserts a result no stage has established. | Replaced by a statement of **structural closure** that names what is and is not established, keeps S-673 in force unchanged, and points at the deferred precedence/continuation review. §7's introduction no longer says the grammar *is* unambiguous; it says closure is not determinism. Checker check [8] now fails the build if the old claim returns or if the non-claim is removed. | S-673, S-691 | **Closed** |
+
+### 11.2 Specification revisions
+
+No rule was renumbered, and no existing rule's meaning changed.
+
+| Change | Rule | Kind |
+|---|---|---|
+| Scoping sentence added after the category table: a body clause is not a statement and is not classified by S-174; the clauses are `Expect`, `Retry`, `Use`. | S-174 | Amended (addition only) |
+| Illustration canonicalised; one sentence added stating that the attempted action is an Action of the closed S-174 set. | S-309 | Amended (illustration + clarification) |
+| `S-692 — Body clauses`: definition, closed membership, no category, no scope, `MisplacedClause`, S-680 applies to additions. | new §94 | Added |
+| `S-693 — Test assertion`: the five properties required by the review. | new §94 | Added |
+| `S-694 — Retry policy`: policy not operation; two legal positions; not Action; `intLit` count; `UnboundedRetry`; `MisplacedClause`. | new §94 | Added |
+| `S-695 — Fallback value`: failure-branch only, at most once; not a binding, not a transition; not `the result of the attempt`; effect-free; consumer undefined in 0.5 → A-1. | new §94 | Added |
+
+Placement note: the four new rules sit in a new `## 94. Statement categories and body clauses` at
+the end of Part XXIV, because Part XXIII precedes S-681 and rule numbers must stay in document
+order. The section states this in one sentence so the placement is not mistaken for a topic claim.
+
+Registry: `tools/build_registry.ps1` now derives the upper bound from the specification instead of
+hard-coding `S-691`, and records revision entries R-07 … R-11. The registry was regenerated:
+S-138 … S-695, 558 rules. No hand edit was made to the generated file.
+
+### 11.3 Grammar revisions
+
+| Production | Change | Rule | Note |
+|---|---|---|---|
+| `attemptBranch` | **Added** | S-568, S-695 | `statement* ( useClause statement* )?` — at most one `Use`, grammar-enforced. |
+| `useClause` | **Added** | S-568, S-695 | `'use' expr` — reachable only from `attemptBranch`. |
+| `retryClause` | **Added** | S-489, S-567, S-694 | `'retry' intLit 'times' ( ',' 'waiting' expr ( 'between' 'attempts' )? )?` — covers both S-489 and S-567 forms. |
+| `expectClause` | **Renamed** from `expectStmt` | S-649, S-693 | The name no longer suggests a statement. |
+| `ifStmt` | **Modified** | S-386, S-388, S-309, S-565, S-566, S-568 | Two alternatives: ordinary conditions take `expr`; attempt tests take `attemptTest` and an `attemptBranch` body. The heads are disjoint (`attemptTest` always begins `the attempt`, and `expr` cannot consume the trailing `fails`), so the fork adds no collision. |
+| `tryStmt` | **Modified** | S-309, S-310, S-567 | Keeps `'try' 'to' actionStmt`; adds an optional `retryClause`; the unspecified bare `'try' NEWLINE` alternative was removed. |
+| `eventDecl` | **Modified** | S-216, S-479, S-489 | Optional `retryClause` immediately after the trigger. |
+| `testDecl` | **Modified** | S-649, S-692, S-693 | Body is `( expectClause \| statement )*`. |
+| `actionStmt` | **Modified** | S-174, S-694 | `retryStmt` removed from the set. |
+| `effectAction` | **Modified** | S-482, S-605, S-618 | `openStmt` removed from the set. |
+| `openStmt` | **Removed** | S-618, S-645 | No rule states an opening form. |
+| `retryStmt` | **Removed** | S-694 | Replaced by `retryClause`. |
+| §0 conventions | **Modified** | S-673, S-691 | Status paragraph: structural closure stated, S-673 not claimed, S-673 kept in force. |
+| §4 head table + new clause table | **Modified** | S-692 | `open …` and `retry …` rows removed; a separate table lists the three clauses as non-statements. |
+| §4 statement notes 6–12 | **Modified** | S-692 … S-695 | Clause confinement, the `open` removal, and the `intLit` count. |
+| §7 disambiguation table | **Modified** | S-309, S-565, S-569, S-512, S-568 | Two rows added: attempt-test branches; `Use the clock ⟨NAME⟩.` is the clock directive, never a fallback. |
+| §7 rejections | **Modified** | S-692 | `MisplacedClause` added. |
+| §5 expression note 8, `conditionExpr` comment | **Modified** | S-309, S-569 | Attempt tests are loop conditions and conditional branches, not values. |
+
+The count moved from 174 to 175 productions: three added, two removed, one renamed.
+
+### 11.4 Effect phrase — review only (not repaired)
+
+`effectPhrase` is still
+
+```
+effectEntry    = effectOp effectPhrase '.'? NEWLINE
+effectPhrase   = ? words up to end of line, containing at most one scope preposition
+                   from | to | in | on | at, whose following phrase is the scope;
+                   all other words are documentation for tools and carry no semantics ?
+```
+
+Findings, in the order the review asked for them:
+
+1. **Acceptance is not closed.** The right-hand side is prose, not a production: it admits any
+   number of words to the end of the line. No conformance test can enumerate it (S-676) and no
+   compiler can decide a capability statically (S-590), because "documentation for tools" is not a
+   syntax class.
+2. **Category, operation and scope are not distinguished.** `effectCategory` supplies the category
+   and `effectOp` the operation, but the scope exists only inside the free text. So S-585's
+   three-part definition (category, operation, scope) has no structural counterpart, and S-586's
+   `UnboundedCapability` — a scope that names no location — is not detectable: `Read files.` and
+   `Read files from the reports folder.` are syntactically indistinguishable.
+3. **A second operation word is silently absorbed.** `Read the report and write the archive.`
+   parses with `read` as the operation and `write` as documentation, so one entry can name two
+   operations while the grammar claims one capability.
+4. **S-585's scope literal has no lexical class.** "a folder path, a host, a table, a device, a
+   notification target, or `the program state`" needs `pathLit`/`hostLit`-style terminals; none
+   exists.
+5. **The specification's own examples do not agree on the shape.** S-583 writes `Send a
+   notification when the report is ready.` (no scope preposition), S-586 writes `Read files from
+   the reports folder.`, S-597 writes `Send requests to api.example.com over HTTPS.` (`over`, not
+   in the current list), and S-598 writes `Modify the program state.` (the scope *is* the object).
+
+Suggested repair direction, **not applied**, because it would change accepted syntax (S-683) and
+needs a decision on whether a missing scope is a syntax error or the `UnboundedCapability`
+semantic error of S-586:
+
+```
+effectEntry      = effectOp capabilityObject ( scopeLink scopeLiteral )? '.'? NEWLINE
+capabilityObject = ⟨NAME⟩+                     (* the object of the operation *)
+scopeLink        = 'from' | 'to' | 'in' | 'on' | 'at' | 'over'
+scopeLiteral     = pathLit | hostLit | textLit | 'the' 'program' 'state' | 'the' ⟨NAME⟩ 'folder'
+```
+
+This belongs to the same change as U-01 (`modify`) and U-21 (library surface), and must not be
+done as part of grammar closure.
+
+### 11.5 Why the grammar was *not* narrowed to `try to ⟨invocation⟩`
+
+The reviewed option A was to allow only a task invocation after `try to`, on the ground that it
+adds the least mechanism. It was rejected for three reasons, and option B (the closed Action set)
+was kept:
+
+1. **S-245 gives creation a result.** "It returns a reference to the new entity." Example 08 writes
+   `Try to create a new Student named the new student with …`, and `the result of the attempt` is
+   then well defined. Narrowing to invocation would make that program underivable.
+2. **The Actions are not result-less.** S-300 gives an invocation a result handle, S-245 gives a
+   creation a reference, and S-595's `Validate` yields a validated value — exactly what
+   `the result of the attempt` needs. Narrowing to invocation would not make that better defined;
+   it would only remove defined behaviour from a patch release (S-682, S-683).
+3. **No arbitrary verb phrase enters under option B.** `actionStmt` is a closed set of nine
+   productions, not an open verb slot. `calculate the average of the scores` never derives — which
+   is the actual defect in S-309's illustration, and it was fixed in the illustration, not by
+   widening the grammar.
+
+What the review was right about is the *illustration*: a bare verb phrase is not Natura. It is now
+`Try to run the task Calculate the average with the scores.` in S-309, in the reference, and in
+example 06, and S-309 states in prose that the attempted thing is an Action of the closed set.
+
+### 11.6 Adjudication item A-1 — what a `Use` clause binds
+
+S-568 says only: "A fallback value is expressed with ordinary conditional machinery:
+`Use ⟨expression⟩.` inside a failure branch. There is no separate fallback operator, because the
+branch is already where the decision is written." The specification therefore fixes the *position*
+and the *absence of an operator*, but not the *consumer*:
+
+- the failure branch in the reference writes `Use the previous average.`;
+- the success branch writes `Store the result of the attempt as the average score.`;
+- nothing reads a branch value, and `the result of the attempt` is unavailable on failure (S-309);
+- the grammar has no block-valued conditional and no `the value of the condition`.
+
+Round 2 did **not** invent a binding. S-695 fixes what can be fixed without one: placement, at most
+one per branch, no name created, no state changed, effect-free expression, and no effect on S-309.
+An accepted `Use` clause is consequently well defined but observationally inert — it is not
+undefined behaviour, and it is not a silent state change.
+
+Options for the owner of the specification:
+
+| Option | Consequence |
+|---|---|
+| (a) Remove `Use`; write the failure branch as `Store the previous average as the average score.` **Recommended.** | No new mechanism; the two branches become symmetric; U-03 closes completely. Loses nothing the current text defines. |
+| (b) Define a block-valued conditional: `If … Otherwise …` yields a value and `Use` supplies the branch value, consumable by an explicit form. | A real language mechanism, requires its own rule, its own precedence, and a conformance test; belongs to a minor version, not a patch. |
+| (c) Make `Use` bind the failed attempt, so `the result of the attempt` becomes available after it. | Contradicts S-309 and S-305; **not recommended**. |
+
+Until (a) or (b) is decided, the construct is accepted, confined, and inert. This is recorded as
+**Open** in §11.9 and must be resolved before the deterministic parser is asked to give `Use` a
+meaning.
+
+### 11.7 What was deliberately **not** done
+
+- No ninth statement category; the eight S-174 categories are unchanged.
+- No change to S-584's ten categories or S-585's eleven operations (no `modify`).
+- No fourth event trigger (S-480 untouched).
+- No new implicit conversion, no AI runtime semantics, no second grammar.
+- No library-call production, no error-construction expression (U-04), no `Open` semantics (U-21).
+- Effect phrase diagnosed, not refactored (§11.4).
+- No type-expression precedence, `⟦CONT⟧`, decimal-lexing, or type-member work (§8 stands).
+- No parser, and no claim that one exists.
+- **No conformance test was written for S-692 … S-695.** S-680 requires four things for a grammar
+  change: a rule identifier, a compatibility classification, a conformance test, and a revision
+  entry. Round 2 supplies three of the four (rules S-692 … S-695; classification in R-10/R-11;
+  revision entries R-07 … R-11). The tests are missing, and the coverage table in
+  `spec/tests/Conformance_Test_Suite.md` still stops at S-691. Under S-680 this revision therefore
+  does **not** ship yet — see §11.10 and the entry conditions below.
+
+### 11.8 Automated verification (executed)
+
+Command and full result are pasted in §9.1. Summary:
+
+| Check | Result |
+|---|---|
+| **[1]** undefined nonterminal references | 0 |
+| **[2]** duplicate productions | 0 |
+| **[3]** `program` defined and reaches `EOF` | true |
+| **[4]** unreachable productions from `program` | 0 |
+| **[5]** eight S-174 categories reachable from `statement` | 8/8 |
+| **[6]** unbalanced parentheses | 0 |
+| **[7]** clause confinement; `openStmt`/`retryStmt` absent | 0 problems |
+| **[8]** no unperformed determinism claim; S-673 in force | 0 problems |
+| **Production count** | 175 |
+
+Negative test: the same script run against a deliberately broken copy reported five issues and
+exited 1, so checks 7 and 8 are not vacuous. The script is a *reference-graph and statement* check.
+It is **not** a S-673 verifier, and it is not used as one.
+
+### 11.9 Manual verification (not automatable)
+
+| Check | Method | Result |
+|---|---|---|
+| `Expect` is reachable only from `testDecl` | Read of `testDecl`, `statement`, `topDecl` | Confirmed; no other path exists. |
+| `Retry` is legal exactly after an event trigger or after a `Try`'s attempted action | Read of `eventDecl`, `tryStmt`; comparison with S-489 and S-567 | Confirmed. No other production references `retryClause`. |
+| `Use` is legal only in a failure branch | Read of `attemptBranch` → `ifStmt` attempt alternative; comparison with S-568 | Confirmed. Also checked that `Use the clock ⟨NAME⟩.` still resolves to `clockDirective`. |
+| `Try to ⟨action⟩` is derivable and `Try to calculate …` is not | Derivation by hand of the S-309, reference §19 and example-06 lines | Confirmed: the new line derives; the old one cannot, and that is the intended rejection. |
+| The `ifStmt` fork adds no ambiguity | Hand comparison of the two heads (`the attempt fails` vs `expr` ending at `the attempt`) | Confirmed: `expr` cannot consume the trailing `fails`, so the ordinary alternative cannot match. |
+| Every new or amended rule is consistent with what it governs | Read of S-174, S-309, S-692 … S-695 against S-175, S-176, S-305, S-310, S-489, S-567, S-568, S-649 | No contradiction found. S-695 explicitly preserves S-309. |
+| Registry regenerated, not hand-edited | `tools/build_registry.ps1` run; diff inspected | Confirmed: only the range, count, revision rows, and S-692 … S-695 rows differ. |
+
+### 11.10 Open items after Round 2
+
+Nothing in this list is reported as Closed.
+
+| Item | State | Blocker for |
+|---|---|---|
+| **A-1** — what a `Use` clause binds | Open (adjudication) | Any 'deterministic' treatment of `Use`; recommend option (a) |
+| **U-01** — `modify` outside S-585 | Open (adjudication) | Effect-phrase repair, examples 06 and 08 |
+| **U-04** — no error-construction expression | Open (specification gap) | `Return an error explaining the problem.` in S-309, S-387 and example 06 |
+| **U-06** — unnamed rules | Open (specification decision) | Top-level classification of a bare condition line |
+| **U-07** — external and membership triggers | Open (deferred by the brief) | Event-trigger coverage |
+| **U-08** — prose `⟨condition⟩` | Open | Rule bodies |
+| **U-09** — pronouns | Open | `their enrollment status` |
+| **U-11** — tier-2 forms in the canonical grammar | Open (separate change) | S-677 equivalence tests |
+| **U-12** — plural primitive type names | Open (example defect) | Examples |
+| **U-13** — type-member completeness | Open (deferred) | Type declarations |
+| **U-14** — bare imperatives in normative examples | Open (example defect) | S-309, S-387, S-395, S-409, S-479 |
+| **U-15** — `Process each … in parallel by …` | Open | Iteration |
+| **U-16** — local instant + zone + policy | Open (deferred) | Time |
+| **U-17** — `twice ⟨expression⟩` | Open (example defect) | Arithmetic examples |
+| **U-18** — `The ⟨NAME⟩ is X.` needs the symbol table | Open (Step-2 obligation) | Deterministic declaration discovery |
+| **U-20** — `the result of the task` | Open (specification surface) | Examples 07b and 08 |
+| **U-21** — no library-call surface | Open (specification gap) | `Open`, `read all`, `keyed by`, `zip` |
+| **Effect phrase** | Open (diagnosed in §11.4) | S-585 conformance, static capability checks |
+| **S-680 conformance tests for S-692 … S-695** | Open (blocking) | The 0.5.1 revision cannot ship: S-680 requires a test per change. Four tests are needed — `Expect` accepted inside `Test:` and rejected elsewhere, `Retry` accepted after a trigger/attempt and rejected as a statement, `Use` accepted only in a failure branch, and a rejection test for `open`/bare `Try`. The suite's coverage table must then gain a row for S-692 … S-695. |
+
+### 11.11 Entry conditions for the Deterministic Parsing stage
+
+Before the next stage may start, the following must be true. They are listed because each one
+would otherwise be decided by the parser by accident.
+
+1. **A-1 resolved** — either `Use` is removed (recommended) or branch values are defined. A parser
+   cannot implement a clause whose consumer does not exist.
+2. **U-01, U-21 and the effect phrase decided** (or explicitly deferred to a later version) — a
+   capability grammar cannot be written while `modify`, `Open` and the scope literal are unstated.
+3. **The four S-680 tests added** and the coverage table extended to S-695.
+4. **U-04 and U-06 decided** — error construction and unnamed conditions are whole statement
+   shapes, not local details.
+5. **U-18 accepted as a parsing obligation** — the parse tree must keep a neutral `declarator` node
+   so that declaration discovery, not the parser, chooses S-220 versus S-221.
+6. **The deferred grammar work of §8 finished or explicitly scheduled** — `⟦CONT⟧` and continuation,
+   type-expression precedence and associativity, decimal lexing, the six type-member forms. S-673
+   cannot be assessed while these are open.
+
+Round 2 does not start any of them.

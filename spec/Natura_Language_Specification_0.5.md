@@ -313,6 +313,10 @@ statement in one of these categories:
 | Directive | `Evaluate …`, `Cache …` | declare a non-executable instruction | II, X |
 | Control flow | `If`, `Otherwise`, `For each`, `Repeat`, `While`, `Until`, `Try`, `Return` | alter execution | VII, VIII |
 
+A **body clause** (S-692) is not a statement and is not classified here: it is a logical line that
+is legal only inside the construct that owns it. The clauses are `Expect` (S-693), `Retry`
+(S-694), and `Use` (S-695). No other line is exempt.
+
 **S-175 — No category, no execution.** A sentence that reduces to no category is
 `UnclassifiableStatement`. A sentence that reduces to two categories is `AmbiguousStatement`.
 Neither is repaired by choosing the "most likely" reading (AX-4).
@@ -1074,7 +1078,7 @@ by default (S-54 preserved).
 **S-309 — Recovery form.** Recovery is expressed with `Try` and a failure condition:
 
 ```natura
-Try to calculate the average of the scores.
+Try to run the task Calculate the average with the scores.
 
 If the attempt fails
     Record the error of the attempt.
@@ -1086,8 +1090,10 @@ The condition ends.
 The attempt ends.
 ```
 
-`the attempt` denotes the outcome; `the result of the attempt` is available only on success and
-`the error of the attempt` only on failure. Reading the wrong one is `ResultNotAvailable`.
+The attempted action is an Action of the closed S-174 set — the form `Try to ⟨action⟩`, never an
+arbitrary verb phrase (S-174, S-309). `the attempt` denotes the outcome; `the result of the
+attempt` is available only on success and `the error of the attempt` only on failure. Reading the
+wrong one is `ResultNotAvailable`.
 
 **S-310 — Recovery is program text.** Recovery behaviour is part of the program and is never
 improvised by a model at runtime (S-53 preserved). A `Try` block with no failure branch is
@@ -3023,6 +3029,45 @@ branch on it; where it says `Reserved`, a program must not be written as if the 
 **S-691 — No silent semantic change.** Any change that could alter an existing program's meaning must appear in
 the release notes with a rule identifier and a conformance test demonstrating the difference. There is no
 "clarification" that quietly changes behaviour.
+
+## 94. Statement categories and body clauses
+
+These four rules were added by the 0.5.1 defect revision (S-680; revision entries R-07 … R-11). They belong to
+the statement-category and grammar material of Parts VII and XXIII and are placed here so that rule numbers stay
+in document order. None of them changes the meaning of an existing rule (S-691).
+
+**S-692 — Body clauses.** A *body clause* is a logical line that is legal only inside the construct that owns
+it. A body clause is not a statement: it has no category under S-174, it is never classified by S-175 or S-176,
+it introduces no name, and it creates no scope (S-145). The set is closed: `Expect` (S-693), `Retry` (S-694),
+and `Use` (S-695). A clause outside the construct that owns it is `MisplacedClause`. Adding a body clause is a
+grammar change (S-680).
+
+**S-693 — Test assertion.** `Expect ⟨condition⟩, otherwise ⟨message⟩.` (S-649) is a body clause of a test
+declaration and of nothing else:
+
+1. it is a dedicated clause of the test declaration, not a ninth category under S-174;
+2. it is not an ordinary program logic line, so it may not appear in a task, rule, event, or top-level body;
+3. it may not appear outside a `Test:` declaration, where it is `MisplacedClause`;
+4. it performs no state change: it binds no name, mutates no state, and performs no effect, so it requires no
+   `Effects:` entry;
+5. its failure determines only the test result and never changes the execution of the program under test
+   (S-649).
+
+**S-694 — Retry policy.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declares a bounded retry policy; it does not
+perform an operation (S-489, S-567). It is a body clause (S-692), legal in exactly two positions: immediately
+after the trigger of an event, where it governs the handler (S-489), and immediately after the attempted action
+of a `Try`, where it governs the attempt (S-567). It is not classified as Action: S-174 names no `Retry` head,
+and the policy is fixed at entry rather than evaluated at a point in the statement stream. `⟨n⟩` is an integer
+literal, so the count cannot depend on run-time state. An unbounded retry is `UnboundedRetry` (S-489); a `Retry`
+in any other position is `MisplacedClause`.
+
+**S-695 — Fallback value.** `Use ⟨expression⟩.` declares the fallback value of a failure branch (S-568). It is a
+body clause (S-692), legal only inside a branch whose condition is an attempt test (S-309, S-565, S-569), and at
+most once per branch. It is neither a binding nor a transition: it creates no name, mutates no state, and it does
+not make `the result of the attempt` available on failure (S-309 is unchanged). Its expression must be effect-free
+(S-177, S-589). No construct in 0.5 consumes a branch's fallback value, so an accepted `Use` clause has no
+observable effect; whether a fallback should bind a value is recorded for adjudication as A-1 in
+`reports/Grammar_Closure_Report.md`.
 
 ---
 

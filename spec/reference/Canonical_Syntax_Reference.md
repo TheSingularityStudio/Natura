@@ -294,7 +294,7 @@ Every local time names a zone; ambiguous or nonexistent local times need an expl
 ## 19. Errors
 
 ```natura
-Try to calculate the average of the scores.
+Try to run the task Calculate the average with the scores.
 
 If the attempt fails with a NotFoundError
     Use the previous average.

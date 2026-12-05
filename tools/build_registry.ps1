@@ -24,18 +24,20 @@ function Get-Rules([string]$file, [string]$pattern) {
 
 $r04 = Get-Rules $old '^\s*-\s+\*\*(S-\d+)\s+—\s+([^:\*]+)'
 $r05 = Get-Rules $new '^\*\*(S-\d+)\s+—\s+(.+?)\*\*'
+$last05 = ($r05 | Select-Object -Last 1) -replace '^\|\s*(S-\d+).*', '$1'
+$partBHeading = "## Part B — 0.5 rules (S-138 … $last05)"
 
 $out = @(
   '# Natura Semantic Rules Registry',
   '',
-  '**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-691).',
+  "**Generated from:** ``Natura_Language_Specification_0.4_Collection_Update.md`` (S-01 … S-137) and ``Natura_Language_Specification_0.5.md`` (S-138 … $last05).",
   '**Do not edit by hand:** regenerate with `tools/build_registry.ps1` so the index cannot drift from the specification.',
   '',
   '| Range | Count | Status |',
   '|---|---|---|',
   "| S-01 … S-75 | 75 | **Confirmed** |",
   "| S-76 … S-137 | 62 | **Recommended and adopted** (0.4 collection semantics) |",
-  "| S-138 … S-691 | $($r05.Count) | **Recommended and adopted** (0.5) |",
+  "| S-138 … $last05 | $($r05.Count) | **Recommended and adopted** (0.5) |",
   '',
   '## Status vocabulary',
   '',
@@ -59,6 +61,11 @@ $out = @(
   '| R-04 | S-91 | `Find any` redefined as "first match in traversal order", identical to `Find the first`; Boolean existential forms separated. | Removes the only conflict between S-91 and S-101. |',
   '| R-05 | 0.4 §5 literal table | Literal registry split: seven token-level literal forms plus calendar literals defined in Part XII. | Keeps the 0.4 table authoritative without contradicting the time model. |',
   '| R-06 | S-619 | Passing a handle grants a borrow; the callee may not store it. | No change to observable behaviour; removes an ambiguity. |',
+  '| R-07 | S-174 | Scoping sentence added: a body clause (S-692) is not a statement and is not classified by S-174. | Keeps the closed registry literally accurate without opening a ninth category. |',
+  '| R-08 | S-309 | Illustrative program canonicalised: `Try to run the task Calculate the average with the scores.` replaces `Try to calculate the average of the scores.` | The illustration now uses a form the grammar derives; no semantic change (S-672). |',
+  '| R-09 | S-692 … S-695 | New rules: body clauses, test assertion, retry policy, fallback value. | `Expect`, `Retry` and `Use` are clause-only and confined to their owners; no new statement category. |',
+  '| R-10 | Grammar `actionStmt`, `effectAction` | `retryStmt` removed from Action (S-694); `openStmt` removed because no rule states an opening form (S-618, S-645). | Narrows acceptance of two forms the specification never defined (S-690); no program with defined behaviour changes meaning. |',
+  '| R-11 | Grammar §0 | The "unambiguous by construction" claim is replaced by a structural-closure statement; S-673 is no longer claimed. | Removes an unsupported claim; S-673 itself remains in force unchanged. |',
   '',
   '## Part A — 0.4 baseline rules (S-01 … S-137)',
   '',
@@ -66,7 +73,7 @@ $out = @(
   '|---|---|---|'
 ) + $r04 + @(
   '',
-  '## Part B — 0.5 rules (S-138 … S-691)',
+  $partBHeading,
   '',
   '| ID | Title | Section |',
   '|---|---|---|'

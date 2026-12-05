@@ -6,11 +6,15 @@
 #   3. `program` is defined and its right-hand side reaches EOF;
 #   4. no nonterminal is defined twice;
 #   5. each of the eight S-174 statement categories is reachable from `statement`;
-#   6. every production has balanced parentheses.
+#   6. every production has balanced parentheses;
+#   7. the body clauses of S-692 are confined to their owners, and the removed
+#      productions (`openStmt`, `retryStmt`) are neither defined nor referenced;
+#   8. the grammar does not claim a determinism verification it has not performed,
+#      and it keeps S-673 in force.
 #
 # This is a static, textual check. It does not prove that the grammar is
 # unambiguous and it does not parse Natura source. A clean run means only that
-# the reference graph is closed.
+# the reference graph is closed and the clause/determinism statements are present.
 #
 # Usage:  pwsh -File tools/check_grammar.ps1            (defaults to ../spec/grammar/...)
 #         pwsh -File tools/check_grammar.ps1 -Verbose   (lists every production)
@@ -212,6 +216,70 @@ foreach ($name in $productions.Keys) {
 Write-Host "[6] Productions with unbalanced parentheses: $($unbalanced.Count)"
 foreach ($u in $unbalanced) {
     Write-Host "    - $u"
+    $failures++
+}
+
+# 7. body clauses confined to their owners (S-692)
+$clauseOwners = @(
+    @{ Clause = 'expectClause'; Owners = @('testDecl') },
+    @{ Clause = 'retryClause';  Owners = @('eventDecl', 'tryStmt') },
+    @{ Clause = 'useClause';    Owners = @('attemptBranch') }
+)
+$removedProductions = @('openStmt', 'retryStmt')
+
+$clauseProblems = @()
+foreach ($c in $clauseOwners) {
+    $name = $c.Clause
+    if (-not $productions.Contains($name)) {
+        $clauseProblems += "$name is not defined"
+        continue
+    }
+    $actual = @()
+    if ($references.ContainsKey($name)) { $actual = @($references[$name]) }
+    foreach ($owner in $c.Owners) {
+        if ($actual -notcontains $owner) { $clauseProblems += "$name is not reachable from $owner" }
+    }
+    foreach ($owner in $actual) {
+        if ($c.Owners -notcontains $owner) { $clauseProblems += "$name is referenced from $owner, which does not own it" }
+    }
+}
+foreach ($r in $removedProductions) {
+    if ($productions.Contains($r)) { $clauseProblems += "$r is still defined (no rule authorises it)" }
+    if ($references.ContainsKey($r)) {
+        $owners = (@($references[$r]) | Sort-Object) -join ', '
+        $clauseProblems += "$r is still referenced from: $owners"
+    }
+}
+Write-Host "[7] Body-clause confinement problems: $($clauseProblems.Count)"
+foreach ($p in $clauseProblems) {
+    Write-Host "    - $p"
+    $failures++
+}
+
+# 8. no unperformed determinism claim (S-673 stays in force)
+$prose = [regex]::Replace($text, '(?s)```[^\r\n]*\r?\n.*?```', ' ')
+$flat = $prose -replace '\*\*', ''
+$forbiddenClaims = @(
+    '(?i)\bunambiguous by construction\b',
+    '(?i)\bevery production is unambiguous\b',
+    '(?i)\bproves\b',
+    '(?i)\bhas passed S-673\b',
+    '(?i)\bS-673 (?:is )?(?:satisfied|verified|met)\b'
+)
+$requiredClaims = @(
+    '(?i)\bS-673 remains in force\b',
+    '(?i)\bdoes\s+not\s+claim\b'
+)
+$claimProblems = @()
+foreach ($pattern in $forbiddenClaims) {
+    if ($flat -match $pattern) { $claimProblems += "overstated determinism claim matches /$pattern/" }
+}
+foreach ($pattern in $requiredClaims) {
+    if ($flat -notmatch $pattern) { $claimProblems += "required statement missing: /$pattern/" }
+}
+Write-Host "[8] Determinism-claim problems: $($claimProblems.Count)"
+foreach ($p in $claimProblems) {
+    Write-Host "    - $p"
     $failures++
 }
 

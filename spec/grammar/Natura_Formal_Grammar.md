@@ -20,9 +20,17 @@
   opening line.
 - `NEWLINE` is a logical-line boundary (S-141). It is significant only where the grammar shows it.
 - `zoneName` is an IANA time zone identifier (S-504); it is a single token, not a `⟨NAME⟩`.
-- Every production is unambiguous by construction (S-673): for each token sequence there is at most one
-  derivation. Where a natural-language collision is unavoidable, §7 states the rule that resolves it, which is
-  the mechanism S-673 requires.
+
+**Status of this grammar.** What is established here is **structural closure**: every nonterminal a production
+mentions is defined, every production is reachable from `program`, `program` reaches `EOF`, and each of the eight
+S-174 categories has a production. Closure is checked mechanically by `tools/check_grammar.ps1`.
+
+This grammar does **not** claim to have passed S-673. S-673 requires at most one derivation per token sequence,
+and that property is not established for this revision: type-expression precedence and associativity, the
+continuation (`⟦CONT⟧`) behaviour of S-144, and the collisions tabulated in §7 still require the precedence,
+associativity, and conflict review of the Deterministic Parsing stage. Where a collision is already known, §7
+states the rule that resolves it (the mechanism S-673 requires); where a rule is not yet stated, the item is
+listed in §7 as unclosed work, not silently accepted. **S-673 remains in force unchanged (S-691).**
 
 ## 1. Lexical grammar
 
@@ -203,8 +211,8 @@ effectPhrase   = ? words up to end of line, containing at most one scope preposi
                    all other words are documentation for tools and carry no semantics ?
 
 (* ---- test ---- *)
-testDecl       = 'test' ':' ⟨NAME⟩ NEWLINE ( expectStmt | statement )* endMarker?   (* S-649 *)
-expectStmt     = 'expect' expr ','? 'otherwise' expr '.'? NEWLINE
+testDecl       = 'test' ':' ⟨NAME⟩ NEWLINE ( expectClause | statement )* endMarker?   (* S-649, S-692 *)
+expectClause   = 'expect' expr ','? 'otherwise' expr '.'? NEWLINE              (* S-649, S-693 *)
 
 
 (* ---- rule ---- *)
@@ -229,8 +237,8 @@ aggregate      = 'count' | 'total' | 'average' | 'minimum' | 'maximum'         (
 ruleRef        = 'this' 'rule' 'also' 'requires' ⟨NAME⟩ '.'? NEWLINE           (* S-463 *)
 
 (* ---- event ---- *)
-eventDecl      = 'event' ':' ⟨NAME⟩ NEWLINE trigger
-                 ( effectsSection | statement )* endMarker?                    (* S-216, S-479 *)
+eventDecl      = 'event' ':' ⟨NAME⟩ NEWLINE trigger retryClause?
+                 ( effectsSection | statement )* endMarker?                    (* S-216, S-479, S-489 *)
 trigger        = occurrenceTrigger | changeTrigger | scheduleTrigger           (* S-480, exactly three kinds *)
 occurrenceTrigger
                = 'whenever' ⟨NAME⟩ 'is' 'raised' payloadClause? '.'? NEWLINE
@@ -260,7 +268,7 @@ varDecl        = 'the' ⟨NAME⟩ 'is' expr '.'? NEWLINE
 ## 4. Statements
 
 A logical line that is not a declaration begins with a **statement head**. The head determines the production;
-no line matches two heads (S-190, S-673).
+head-level collisions are exactly the ones §7 resolves, and no line is dispatched by a second head (S-190).
 
 | Head | Production | Category |
 |---|---|---|
@@ -286,15 +294,24 @@ no line matches two heads (S-190, S-673).
 | `create a new ⟨Type⟩ …` / `create a collection containing …` | `creation` | action |
 | `add`/`insert`/`remove`/`replace`/`clear …` | `mutation` | action |
 | `delete ⟨NAME⟩` | `deletion` | action |
-| `send …` / `raise ⟨NAME⟩ …` / `open …` / `close …` / `receive …` | `effectAction` | action |
+| `send …` / `raise ⟨NAME⟩ …` / `close …` / `receive …` | `effectAction` | action |
 | `validate expr as ⟨Type⟩` | `validation` | action |
 | `apply`/`sort`/`combine`/`flatten`/`group`/`partition`/`materialize …` | `collectionAction` | action |
 | `advance …` / `start a timer …` / `wait for …` | `clockAction` | action |
 | `cancel the task ⟨NAME⟩` | `taskControl` | action |
-| `retry …` | `retryStmt` | action |
 | `export …` / `evaluate …` / `the result may be cached` / `use the clock …` / `the cached result expires after …` | `directive` | directive |
 | `if …` / `otherwise …` / `match …` / `for each …` / `repeat …` / `while …` / `until …` / `try …` / `return …` / `stop …` / `skip …` / `begin a transaction` / `abort the transaction` / `in parallel` | `controlStmt` | control flow |
 | `the ⟨structure⟩ ends` | `endMarker` | control flow (closure only; not a statement) |
+
+The three lines below are **clauses, not statements** (S-692). A clause has no S-174 category, is never subject
+to S-175 or S-176, creates no scope, and is legal only inside the construct that owns it; anywhere else it is
+`MisplacedClause`.
+
+| Head | Production | Owner | Rule |
+|---|---|---|---|
+| `Expect …` | `expectClause` | `testDecl` | S-649, S-693 |
+| `Retry …` | `retryClause` | `eventDecl` (immediately after the trigger) and `tryStmt` (immediately after the attempted action) | S-489, S-567, S-694 |
+| `Use …` | `useClause` | a failure branch of `ifStmt` | S-568, S-695 |
 
 ```
 (* ---- transition (category 2) ---- *)
@@ -324,10 +341,15 @@ checkWhetherStmt = 'check' 'whether' expr '.'? NEWLINE                          
 (* ---- control flow (category 8) ---- *)
 controlStmt    = ifStmt | matchExpr | iterationStmt | tryStmt | returnStmt
                | stopStmt | skipStmt | txStmt | parallelStmt                   (* S-174 *)
-ifStmt         = 'if' conditionExpr NEWLINE statement*
-                 ( 'otherwise' ','? 'if' conditionExpr NEWLINE statement* )*
+ifStmt         = 'if' expr NEWLINE statement*
+                 ( 'otherwise' ','? 'if' expr NEWLINE statement* )*
                  ( 'otherwise' NEWLINE statement* )?
                  endMarker                                                      (* S-386, S-388 *)
+               | 'if' attemptTest NEWLINE attemptBranch
+                 ( 'otherwise' ','? 'if' attemptTest NEWLINE attemptBranch )*
+                 ( 'otherwise' NEWLINE statement* )?
+                 endMarker                                    (* S-309, S-565, S-566, S-568 *)
+attemptBranch  = statement* ( useClause statement* )?                           (* at most one Use *)
 matchExpr      = 'match' expr 'against' ':' NEWLINE
                  ( caseClause )+ endMarker                                      (* S-395, S-398 *)
 caseClause     = 'when' pattern NEWLINE statement*
@@ -339,8 +361,7 @@ iterationStmt  = 'for' 'each' ⟨NAME⟩ ( 'at' 'position' ⟨NAME⟩ )? 'in' ex
                | 'repeat' expr 'times' NEWLINE statement* endMarker             (* S-412 *)
                | 'while' conditionExpr NEWLINE statement* endMarker             (* S-413 *)
                | 'repeat' 'until' conditionExpr NEWLINE statement* endMarker    (* S-413 *)
-tryStmt        = 'try' 'to' actionStmt statement* endMarker                     (* S-309, S-310 *)
-               | 'try' NEWLINE statement* endMarker
+tryStmt        = 'try' 'to' actionStmt retryClause? NEWLINE statement* endMarker   (* S-309, S-310, S-567 *)
 returnStmt     = 'return' expr? '.'? NEWLINE                                    (* S-402 *)
 stopStmt       = 'stop' 'the' ⟨NAME⟩ '.'? NEWLINE                               (* S-403 *)
 skipStmt       = 'skip' 'to' 'the' 'next' ⟨NAME⟩ '.'? NEWLINE                   (* S-415 *)
@@ -353,7 +374,7 @@ structure      = 'task' | 'rule' | 'event' | 'module' | 'type' | 'condition'
 
 (* ---- action (category 6) ---- *)
 actionStmt     = invocation | creation | mutation | deletion | effectAction
-               | validation | collectionAction | clockAction | taskControl | retryStmt
+               | validation | collectionAction | clockAction | taskControl
 
 invocation     = 'run' ( 'the' 'task' )? ⟨NAME⟩ ( 'from' ⟨NAME⟩ )? ( 'with' argList )? '.'? NEWLINE   (* S-294, S-629 *)
 argList        = arg ( ( ',' | 'and' | NEWLINE ) arg )*                        (* S-296 *)
@@ -375,13 +396,11 @@ replaceTarget  = 'the' 'first' ⟨NAME⟩
                | 'the' 'element' 'at' 'position' expr
                | 'every' ⟨NAME⟩ 'that' predicate                                (* S-364 *)
                | target
-effectAction   = notification | raiseStmt | channelSend | channelReceive
-               | openStmt | closeStmt                                           (* S-482, S-605, S-618 *)
+effectAction   = notification | raiseStmt | channelSend | channelReceive | closeStmt  (* S-482, S-605, S-618 *)
 notification   = 'send' 'a' 'notification' 'to' ⟨NAME⟩ ( 'with' expr )? '.'? NEWLINE
 raiseStmt      = 'raise' ( 'the' )? ⟨NAME⟩ ( 'with' expr ( 'and' expr )* )? '.'? NEWLINE
 channelSend    = 'send' expr 'to' ⟨NAME⟩ '.'? NEWLINE
 channelReceive = 'receive' 'from' ⟨NAME⟩ '.'? NEWLINE
-openStmt       = 'open' ⟨NAME⟩ '.'? NEWLINE
 closeStmt      = 'close' ⟨NAME⟩ '.'? NEWLINE
 validation     = 'validate' expr 'as' typeExpr '.'? NEWLINE                     (* S-536 *)
 collectionAction
@@ -402,8 +421,13 @@ timerStmt      = 'start' 'a' 'timer' 'for' expr ',' 'called' ⟨NAME⟩ '.'? NEW
 waitStmt       = 'wait' 'for' ⟨NAME⟩ '.'? NEWLINE                               (* S-518 *)
 taskControl    = cancelStmt
 cancelStmt     = 'cancel' 'the' 'task' ⟨NAME⟩ '.'? NEWLINE                      (* S-321 *)
-retryStmt      = 'retry' expr 'times'
-                 ( ',' 'waiting' expr ( 'between' 'attempts' )? )? '.'? NEWLINE (* S-489, S-567 *)
+
+(* ---- clauses (S-692) ----
+   A clause is not a statement: it has no S-174 category and is reachable only
+   from the construct that owns it. *)
+useClause      = 'use' expr '.'? NEWLINE                                        (* S-568, S-695 *)
+retryClause    = 'retry' intLit 'times'
+                 ( ',' 'waiting' expr ( 'between' 'attempts' )? )? '.'? NEWLINE  (* S-489, S-567, S-694 *)
 
 (* ---- directive (category 7) ---- *)
 directive      = exportDirective | cacheDirective | evaluateDirective
@@ -432,14 +456,24 @@ cacheExpiryDirective = 'the' 'cached' 'result' 'expires' 'after' expr '.'? NEWLI
 6. Deliberately, the eight categories of S-174 are exactly the eight category-level alternatives of `statement`
    and `topStatement` (`declaration`, `transition`, `binding`, `fact`, `queryStmt`, `actionStmt`, `directive`,
    `controlStmt`). No other category exists: an end marker and a description block are closers of those
-   categories, not categories of their own.
-7. `expectStmt` is a clause of a test declaration (S-649), not a statement; it is accordingly reachable only
-   from `testDecl`. S-174 leaves it unclassified; that is recorded as an open issue in the closure report.
-8. `retryStmt` is classified under Action because it causes the repeated performance of an attempt; S-174 does
-   not name a head for it. The assignment is recorded in the closure report.
-9. `openStmt` and `closeStmt` take a declared handle name (S-618). `close` follows the form S-618 states;
-   `open` has no canonical form beyond the head table, which is recorded as an open issue.
-10. `matchExpr` is one construct with two uses (S-395 as a statement, S-398 as a value). It is the single
+   categories, and a body clause (S-692) is a clause of one of them — none of the three is a category of its own.
+7. `Expect`, `Retry`, and `Use` are **clauses**, not statements (S-692). Each is reachable from exactly one
+   owner and from nowhere else, so none of them is a ninth statement category and none is ever classified by
+   S-175 or S-176. A clause where its owner is not open is `MisplacedClause`.
+8. `expectClause` belongs to `testDecl` (S-649, S-693). A test assertion is not a program line: it appears only
+   inside a test declaration, it changes no program state, and its failure affects the test result only.
+9. `retryClause` belongs to a handler (immediately after the event's `trigger`, S-489) and to an attempt
+   (immediately after the attempted action of `tryStmt`, S-567). It declares a bounded policy, not an operation,
+   so it is not classified as Action; S-174 names no `Retry` head. The count is `intLit`, because S-567 fixes it
+   at entry.
+10. `useClause` belongs to a failure branch (S-568, S-695): it is reachable only through `attemptBranch`, and
+    `attemptBranch` is reachable only from the attempt-test alternative of `ifStmt`. It is neither a binding nor
+    a transition, and it does not make `the result of the attempt` available on failure (S-309 unchanged).
+11. `open` has no statement production. No rule states a form for opening a handle: S-618 defines releasing one
+    with `Close ⟨handle⟩.`, and S-645 names `Open` as a standard-library operation, but 0.5 specifies no surface
+    for library calls. The production was removed rather than kept without a rule; `open` remains an effect
+    operation (S-585), which is a different position.
+12. `matchExpr` is one construct with two uses (S-395 as a statement, S-398 as a value). It is the single
     production for the surface `Match …`, so no line has two derivations.
 
 ## 5. Expressions
@@ -531,8 +565,9 @@ cmpRhs      = ( 'equal' 'to' | 'not' 'equal' 'to' ) addExpr
             | 'present' | 'missing' | 'nothing'
             | addExpr                                   (* a plain value, S-336, S-428 *)
 
-(* A condition position accepts the attempt tests of S-309, S-569 as well as an
-   ordinary Boolean expression. *)
+(* A loop-condition position accepts the attempt tests of S-309, S-569 as well as
+   an ordinary Boolean expression. The conditional's attempt branches are the
+   attempt-test alternative of `ifStmt` (§4), which is where `useClause` lives. *)
 conditionExpr = attemptTest | expr
 attemptTest = 'the' 'attempt' ( 'fails' ( 'with' ( 'a' | 'an' ) typeExpr )?       (* S-565 *)
                               | 'was' 'cancelled' )                              (* S-569 *)
@@ -559,9 +594,9 @@ predicate   = expr                                  (* must have type Boolean, S
    `present`, `missing`, or `nothing` is the presence test, not a name reference; a declared name with that
    spelling is written with `the`. This is the S-673 disambiguation rule for that collision, stated rather than
    left to a guess.
-8. `conditionExpr` exists so that `If the attempt fails`, `If the attempt fails with an ⟨Error⟩` and
-   `If the attempt was cancelled` (S-309, S-565, S-569) are derivable without widening `expr`. An attempt test
-   is not a value and may not appear outside a condition position.
+8. `conditionExpr` keeps `While the attempt fails` and `Repeat until the attempt fails` derivable inside a
+   `Try`, and `ifStmt` has a dedicated attempt-test alternative (§4) so that a failure branch can carry a
+   `useClause`. An attempt test is not a value and may not appear in operand position.
 9. `timeExpr` and `qualifiedRef` cover the two value forms the specification states literally: a zoned calendar
    conversion (S-503) and a module-qualified foreign declaration (S-629).
 10. Pronouns (S-551) are resolved semantically; they are not yet a production of `primary`. That gap is recorded
@@ -598,9 +633,10 @@ rejected rather than re-parsed with the other reading (S-143).
 **Name matching.** Names are matched by S-154: the longest sequence the grammar permits that resolves to a
 declared symbol. A tie is `AmbiguousName`; no frequency or context heuristic is applied.
 
-**Stated disambiguation rules (S-673).** The grammar is unambiguous by construction except at the collisions
-that natural-language surface makes unavoidable. Each such collision is resolved by one rule, applied before
-any parse is committed:
+**Stated disambiguation rules.** The grammar is structurally closed (§0), but closure is not determinism:
+S-673 is not yet established for this revision. So that no collision is left to a guess, every collision that is
+already known is resolved by one stated rule, applied before any parse is committed. These rules are the
+mechanism S-673 requires; they are not evidence that the property already holds.
 
 | Collision | Rule | Trace |
 |---|---|---|
@@ -616,6 +652,8 @@ any parse is committed:
 | `the ⟨NAME⟩` where a longer aggregate/set/query production matches | The longer production wins (existing note 6). | S-354, S-673 |
 | `present` / `missing` / `nothing` after a comparison head | Presence test, not a name reference (expression note 7). | S-287, S-673 |
 | A line begins with `find` or `match` | Query statement / control statement by head; the same surface in value position is `queryExpr` / `matchExpr`. | S-190, S-428, S-433 |
+| `If the attempt fails …` / `If the attempt was cancelled …` | The attempt-test alternative of `ifStmt`, never an ordinary condition; `the attempt` is the outcome of the enclosing `Try`, not a name. | S-309, S-565, S-569 |
+| `Use the clock ⟨NAME⟩.` inside a failure branch | The clock directive (S-512), never a `useClause`; a fallback expression may not begin with the word `clock`. | S-512, S-568 |
 | An end marker in a block | It closes the innermost open structure; it is never a statement. | S-192, S-392 |
 
 No other rule exists. A line for which two rules above both apply is a defect in this table, not a licence to
@@ -630,6 +668,7 @@ guess (S-674).
 | A control construct is not closed | `UnclosedStructure` |
 | An end marker names the wrong structure | `MisplacedEndMarker` |
 | `otherwise` with no open conditional | `MisplacedOtherwise` |
+| A clause (`Expect`, `Retry`, `Use`) outside its owning construct | `MisplacedClause` |
 | A name exceeds S-153 | `NameTooLong` |
 | Two resolutions tie | `AmbiguousName` |
 | A trailing `,` in a literal | `TrailingComma` |
@@ -646,11 +685,12 @@ errors can be reported (S-580).
 interpretation inside the compiler (S-671, S-679).
 
 **Recorded, not repaired here.** This revision closes the grammar's structure: every nonterminal it mentions is
-defined, the entry chain reaches `EOF`, and the eight statement categories have productions. It deliberately does
-**not** repair the items listed as later-stage work in the specification's own audit, and it does not remove the
-tier-2 forms that the canonical grammar still contains (`set`, `increase`/`decrease`, `either … or`, `List`,
-`the ⟨property⟩ of ⟨name⟩`, the operator symbols, `run ⟨name⟩`, `, whose …`, and `find any`). Both groups,
-together with every specification surface that cannot be derived, are enumerated and traced in
+defined, the entry chain reaches `EOF`, the eight statement categories have productions, and the three clauses
+of S-692 are confined to their owners. It deliberately does **not** repair the items listed as later-stage work
+in the specification's own audit, it does not remove the tier-2 forms that the canonical grammar still contains
+(`set`, `increase`/`decrease`, `either … or`, `List`, `the ⟨property⟩ of ⟨name⟩`, the operator symbols,
+`run ⟨name⟩`, `, whose …`, and `find any`), and it does not claim S-673. Both groups, together with every
+specification surface that cannot be derived, are enumerated and traced in
 `../reports/Grammar_Closure_Report.md`; none is silently changed.
 
 
