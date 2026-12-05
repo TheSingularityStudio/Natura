@@ -137,7 +137,7 @@ Run the task Generate a report with "December" and scores: [85, 92, 76].
 Store the average as the report average.
 ```
 
-Positional arguments come before named ones (S-298). Separators are `,`, `and`, or a line break (S-296).
+Positional arguments come before named ones (S-298). Separators are `,`, `and`, or a line break (S-296), and the three forms are equivalent (S-297). A separator may stand immediately before a named parameter, as in `with "December" and format: "PDF"`; it is punctuation and never becomes part of the parameter name.
 
 ## 10. Effects
 
@@ -151,7 +151,7 @@ Effects:
     Notifications:
         Send a notification to the teacher.
     State modification:
-        Modify the program state.
+        Write to the program state.
 ```
 
 A scope is mandatory: `Read files.` is rejected (S-586). The caller must declare everything a callee needs

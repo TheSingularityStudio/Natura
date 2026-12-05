@@ -68,6 +68,8 @@ Effects:
 Send a notification to Ms Chen with "A student's score changed".
 
 # An occurrence-triggered event fires only when raised explicitly (S-482).
+# No `Raise` is shown: S-482 makes raising a Notifications effect, but S-585 has no
+# operation word for it, so the capability cannot be declared yet (Q-047).
 Event: Audit requested
 
 Whenever Audit requested is raised, carrying the reason
@@ -77,12 +79,3 @@ Effects:
         Send a notification to Ms Chen.
 
 Send a notification to Ms Chen with "An audit was requested".
-
-# Raising is an effect; the capability is the notification target (S-482, S-585).
-Task: Request an audit
-
-Effects:
-    Notifications:
-        Send a notification to Ms Chen.
-
-Raise Audit requested with "The score rule is violated".

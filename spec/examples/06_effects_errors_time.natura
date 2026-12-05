@@ -52,7 +52,7 @@ The input includes:
 
 Effects:
     State modification:
-        Modify the program state.
+        Write to the program state.
 
 Begin a transaction
     Set the student's score to the new score.

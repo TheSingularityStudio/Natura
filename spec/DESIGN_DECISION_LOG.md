@@ -151,7 +151,18 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | D-093 | The unnamed-rule surface is not part of 0.5.1. S-478 now states that a condition sentence without a `Rule:` header is `UnclassifiableStatement`, and example 05 was rewritten to a named rule. | ADOPT (P-04) | No production ever existed for the sentence, and neither its meaning nor its canonical name was defined. Declining to accept it (S-690) is smaller and safer than inventing a rule-body form; Q-045 records the deferred design. |
 | D-094 | `check_grammar.ps1` models optional tokens and optional groups, adds check [10] (every statement form ends exactly one logical line), reports syntax it does not model, and ships with `tools/test_grammar_checker.ps1`. | ADOPT (P-07) | The previous check tokenized groups flatly and ignored optionality, so it could neither be trusted on a new construct nor demonstrate that it still caught the P-01 defect. The regression script proves both directions on temporary copies and never edits the tracked grammar. |
 
-## Stage 10 — Verification performed
+## Stage 10 — 0.5.1 final acceptance repair
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-095 | An example attributes its effects to the declaration that performs them. 01's transitions moved into a task that declares `State modification`; 03's task declares it. Module-level effect attribution is not invented; it stays Q-046. | ADOPT | S-583 binds an effect block to a declaration, so a top-level transition has nowhere to declare it. Moving the statements is smaller than designing a module-level effect system, and the question stays recorded. |
+| D-096 | Advancing a declared clock is not a capability. S-511 states that S-585's operation words name no operation for it, so no entry can state it and none is required; a clock read still needs `Time` where S-509 requires it. | ADOPT | The alternative was to add an operation word, which widens a closed registry for a statement that modifies no shared resource and touches only a declared clock (S-510, S-512). |
+| D-097 | S-297's separator sentence is corrected to match S-296 and both of its examples: a separator may precede a named parameter but never becomes part of it. | ADOPT | The sentence contradicted the examples it introduced and the binding algorithm of S-298. The correction changes no accepted program. |
+| D-098 | A `State modification` entry is written `Write to the program state.` The canonical reference and four examples used `Modify`, which no production accepts. S-585 now states that an operation is always one of its listed words, and the closed list is not widened. | ADOPT | The grammar is normative for syntax (S-672), so the undocumented word is the defect. Correcting the surface keeps the effect registry closed and adds no capability. |
+| D-099 | Q-049 is withdrawn as an error in the earlier audit. S-602 already permits a branch write through a declared `Shared` container, and S-603 names `Increase the counter by 1.` on a `Shared` value as one linearizable operation. | ADOPT | The rule text was read too narrowly. Recording the correction is required by S-691: a claim in a report must not contradict the specification. No rule changed and no permission widened. |
+| D-100 | A creation produces a result handle. S-300 now names creation (S-245) alongside query and collection action, and states that a transition, fact, deletion, mutation, effect action, directive or control construct has no handle at all. | S-245 already said a creation returns a reference, so the enumeration in S-300 was incomplete. Naming the statements that have no handle removes the room for an implicit 	he result after one of them. No existing program changes meaning. |
+## Stage 11 — Verification performed
+
 
 | Check | Method | Result |
 |---|---|---|
@@ -161,6 +172,6 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | Line-boundary consumption | `tools/check_grammar.ps1` checks [9] and [10] | no production consumes `NEWLINE` twice; every statement form ends exactly one line |
 | Checker regression | `tools/test_grammar_checker.ps1` | 7 cases: 4 defects detected, 3 optional-construct controls clean |
 | Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
-| Examples | line-by-line audit, `reports/Example_Grammar_Conformance_Audit.md` | 9 examples; 8 derivable, 1 with flagged evidence gaps |
+| Examples | line-by-line audit, `reports/Example_Grammar_Conformance_Audit.md` | 9 examples; 311 attributable lines, all derivable; Q-036, Q-046 and Q-047 no longer bind any line |
 
 

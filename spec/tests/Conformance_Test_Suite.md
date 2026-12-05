@@ -2181,7 +2181,7 @@ attempt (S-700, S-701). The harness advances the pinned clock by `2 seconds` twi
 
 ---
 
-## Part XXVII — Normative consistency closure 0.5.1 (S-155, S-207, S-220, S-236, S-300, S-429, S-478, S-480, S-484, S-707)
+## Part XXVII — Normative consistency and acceptance repair 0.5.1 (S-155, S-207, S-220, S-236, S-300, S-429, S-478, S-480, S-484, S-511, S-583, S-602, S-603, S-707)
 
 These tests are normative expectations, not executed results: 0.5.1 has no parser, compiler, or runtime. Each
 one names the rule it exercises, and each is classified `valid`, `invalid`, `type`, `reference`, `runtime`, or
@@ -2280,23 +2280,25 @@ The result is the count of the scores.
 ```
 **Expect:** `accept` (S-220).
 
-### T-192 — a binding made in both branches is readable after the conditional · S-707 · valid
+### T-192 — a binding is usable to the end of its control block · S-707 · valid
 ```natura
 The score is 95.
 
-Task: Pick a grade
+Task: Classify
 
 If the score is at least 90
     Store "excellent" as the grade.
-Otherwise
-    Store "ordinary" as the grade.
+
+    If the grade is equal to "excellent"
+        Store 1 as the confirmed.
+    The condition ends.
 The condition ends.
-
-The result is the grade.
 ```
-**Expect:** `accept`; `grade` is a control-block binding introduced at its `Store` line and visible after the
-conditional (S-707.1, S-707.2). Every path binds it, so the read is not `UninitializedRead` (S-221).
+**Expect:** `accept`; `grade` is introduced at its `Store` line and stays in scope to the end marker of the
+enclosing control block, including inside a nested conditional (S-707.1, S-707.2, S-549).
 
+The same name bound in *two* branches of one conditional is deliberately **not** tested here: whether a second
+`Store` re-binds or re-declares is Q-036, and a test must not prejudge it.
 ### T-193 — a binding made in one branch is not assumed initialised · S-707, S-221 · invalid
 ```natura
 The score is 95.
@@ -2439,6 +2441,165 @@ The result is the new student.
 **Expect:** `accept`; `named the new student` introduces the name `new student`, and `the new student` is the
 definite reference to it (S-245, S-155, §7).
 
+### T-201 — a state-changing task declares the effect · S-583 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a score, which is an Integer, which may change
+
+Tom is a Student.
+Tom's score is 95.
+
+Task: Record the score
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Set Tom's score to 97.
+```
+**Expect:** `accept`; the task changes program state and declares `State modification`, which is the form S-583
+requires. A transition with no effect declaration in its enclosing declaration is `UndeclaredEffect` (S-588).
+
+### T-202 — advancing a declared clock needs no effect entry · S-511, S-512 · valid
+```natura
+The test clock is a logical clock.
+
+Task: Simulate a day
+
+Use the clock the test clock.
+
+Advance the test clock by 24 hours.
+```
+**Expect:** `accept`; S-511 states that advancing a declared clock is not a capability, because S-585's operation
+words name no operation for it, so no `Effects:` entry can state it and none is required (R-34). A clock *read*
+in the same task would still need `Time` (S-509).
+
+### T-203 — a `Shared` increment inside a parallel branch · S-602, S-603 · valid
+```natura
+The total is a shared Integer, initially 0.
+
+Task: Count the items
+
+The input is a collection of Text.
+
+Effects:
+    State modification:
+        Write to the program state.
+
+In parallel
+    For each item in the input
+        Increase the total by 1.
+    The iteration ends.
+The block ends.
+
+The result is the count of the input.
+```
+**Expect:** `accept`; S-602 permits a branch write through a declared `Shared` container, and S-603 names
+`Increase the counter by 1.` on a `Shared` value as one linearizable operation (R-33).
+
+### T-204 — a non-`Shared` write inside a parallel branch · S-602 · invalid
+```natura
+The total is an Integer, initially 0.
+
+Task: Count the items
+
+The input is a collection of Text.
+
+Effects:
+    State modification:
+        Modify the program state.
+
+In parallel
+    For each item in the input
+        Increase the total by 1.
+    The iteration ends.
+The block ends.
+
+The result is the total.
+```
+**Expect:** `reject : UnsafeSharedAccess` — the target is not a `Shared` container, so the branch write is not
+the operation S-603 permits (S-602). The effect is declared, so `UndeclaredEffect` is not reported; the isolation
+rule alone decides the diagnostic.
+
+### T-205 — a `State modification` entry names `write` · S-584, S-585 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a score, which is an Integer, which may change
+
+Tom is a Student.
+Tom's score is 95.
+
+Task: Record the score
+
+Effects:
+    State modification:
+        Write to the program state.
+
+Set Tom's score to 97.
+```
+**Expect:** `accept`; the entry's operation is `write`, one of S-585's canonical operation words, and its scope
+is `the program state`. The one-time form `Modify the program state.` is not an effect entry, because `Modify`
+is not an operation word (S-585, R-36); the examples and the canonical reference were corrected to `Write`.
+### T-206 — the three argument separators are equivalent · S-296, S-297 · equivalent
+```natura
+Task: Produce
+
+The input includes:
+    a title, which is Text
+    a format, which is Text, which is "PDF" by default
+
+The result is the title.
+
+Task: Three forms
+
+Run the task Produce with "December", format: "PDF".
+Run the task Produce with "December" and format: "PDF".
+Run the task Produce with "December"
+    and format: "PDF".
+
+The result is 1.
+```
+**Expect:** all three `accept`, identical IR. `,`, `and`, and a line break are the three separators of `argList`
+(S-296), and S-297 makes them equivalent: the separator is punctuation and may stand immediately before a named
+parameter, but never becomes part of its name.
+
+### T-207 — a doubled separator does not derive · S-296, S-297 · invalid
+```natura
+Task: Produce
+
+The input includes:
+    a title, which is Text
+
+The result is the title.
+
+Task: Bad separators
+
+Run the task Produce with "December" and , "January".
+```
+**Expect:** `reject : UnclassifiableStatement` — `argList` permits exactly one separator between two arguments, so
+`and ,` matches no production. The rule S-297 states is the boundary between punctuation and name, not a licence
+to repeat punctuation.
+### T-208 — a creation produces a bindable result handle · S-245, S-300 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+
+Task: Register one
+
+Effects:
+    State modification:
+        Write to the program state.
+
+Create a new Student with name: "Ada".
+Store the result as the new student.
+
+The result is the name of the new student.
+```
+**Expect:** `accept`; S-245 says a creation returns a reference to the new entity, so the creation produces a
+result handle that the next `Store the result as ⟨name⟩` binds (S-300, R-37). A statement with no result — a
+transition, mutation, deletion, effect action, directive or control construct — has no such handle.
 ---
 
 ## 93. Equivalence tests (S-677)
@@ -2510,7 +2671,7 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XXIV — Versioning | S-681 … S-691 | requires two compiler versions | deferred |
 | XXV — Semantic patch 0.5.1 | S-489, S-567, S-568, S-692 … S-702 | T-130 … T-161 | covered |
 | XXVI — Semantic and grammar closure patch 0.5.1 | S-147, S-309, S-311, S-452, S-511, S-530, S-561, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706 | T-162 … T-185 | covered |
-| XXVII — Normative consistency closure 0.5.1 | S-155, S-207, S-220, S-236, S-300, S-428, S-429, S-459, S-478, S-480, S-484, S-544, S-707 | T-186 … T-200 | covered |
+| XXVII — Normative consistency and acceptance repair 0.5.1 | S-155, S-207, S-220, S-236, S-245, S-296, S-297, S-300, S-428, S-429, S-459, S-478, S-480, S-484, S-511, S-544, S-583, S-584, S-585, S-602, S-603, S-707 | T-186 … T-208 | covered |
 
 **Untested and therefore blocking for a 1.0 release** (recorded per S-676): S-613 … S-623 in full
 (no allocator-level observable exists yet), S-638 … S-650 (library surface is specified but not enumerated),

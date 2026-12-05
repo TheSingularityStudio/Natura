@@ -13,6 +13,10 @@ The input includes:
     students, which is a collection of Student
     a pass mark, which is an Integer, which is 60 by default
 
+Effects:
+    State modification:
+        Write to the program state.
+
 For each student at position rank in students
     If rank is greater than 100
         Stop the iteration.
@@ -31,9 +35,9 @@ The iteration ends.
 
 Match the pass mark against:
     when 60
-        Store "standard" as the grading policy.
+        Store "standard" as the standard policy.
     otherwise
-        Store "custom" as the grading policy.
+        Store "custom" as the custom policy.
 The condition ends.
 
 # A fixed repetition always terminates (S-425).

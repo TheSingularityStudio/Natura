@@ -124,6 +124,19 @@ disagreement to be fixed in the grammar and in the rules together.
 | P-04 | Unnamed-rule surface deferred | Amendment | S-478 keeps the concept but states that 0.5.1 has no production for the unnamed sentence form and that a line of that shape is `UnclassifiableStatement`; the grammar is not extended by guesswork (R-29). |
 | P-08 | Identity-key member form | Amendment | S-197 and S-236 state that the identity-key member may carry its type before the key phrase, matching the grammar and the canonical reference (R-30). |
 
+### 0.10 Revision 0.5.1 — final acceptance repair
+
+This repair removes the last places where an example depended on a rule the specification does not state. It
+adds no language feature, widens no permission, and changes no accepted meaning (S-682, S-684, S-691).
+
+| Item | Change | Kind | Detail |
+|---|---|---|---|
+| Q-036 | Example avoids implicit rebinding | Examples | `07b` no longer binds a name inside the iteration; the invocation's result is not bound at all. `Store` rebinding stays undefined and is Q-036 (R-32). |
+| Q-049 | Shared update confirmed, not widened | Examination only | S-602 already permits a branch write through a declared `Shared` container, and S-603 names `Increase the counter by 1.` on a `Shared` value as one linearizable operation. The earlier audit entry was wrong; it is corrected and the question is closed (R-33). No rule changed. |
+| Q-046 | Example effect attribution repaired | Examples + amendment | `01`'s transitions moved into a task declaring `State modification`; `03`'s task declares it; S-511 now states that advancing a declared clock is not a capability, so no entry is required (R-34). Module-level effect attribution remains Q-046. |
+| Q-047 | No false capability in an example | Examples | `05`'s `Raise` task is removed, because raising has no effect-entry operation word to declare. The occurrence event stays declared and unraised; Q-047 remains open (R-35). |
+| Q-048 | Separator sentence corrected | Amendment | S-297 said a separator may not precede a named argument while both of its examples did exactly that. The sentence now matches S-296 and the examples (R-32). |
+
 ---
 
 # Part I — Lexical Structure and Basic Syntax
@@ -1070,9 +1083,11 @@ it, or using it as a value never invokes it (S-37 preserved). Only S-294 invokes
 a line break. Each argument is either positional (`⟨expression⟩`) or named
 (`⟨parameter⟩: ⟨expression⟩`).
 
-**S-297 — Separator rule.** A separator may not immediately precede a named argument's parameter
-name, so `,` is never ambiguous between a list separator and punctuation (C-14).
-`with "December" and format: "PDF"` and `with "December", format: "PDF"` are equivalent.
+**S-297 — Separator rule.** A separator may precede a named argument's parameter name; what it may never
+do is become part of that name. The separator is consumed as punctuation by `argList` (S-296), and the
+parameter name is then matched by S-154, so `,` is never ambiguous between a list separator and punctuation
+(C-14). `with "December" and format: "PDF"` and `with "December", format: "PDF"` are equivalent, and so is
+each of them to the same list written with a line break.
 
 **S-298 — Binding algorithm.** Binding is the deterministic procedure of S-65 preserved:
 
@@ -1091,9 +1106,11 @@ No step may be performed differently, and no step consults types to disambiguate
 conversions.
 
 **S-300 — Statement result handle.** An invocation produces a result handle (S-294). So does every statement
-whose rule defines a result: a query (S-428), and a collection action that produces a new collection — mapping
-(S-343), sorting (S-346), combining (S-348), flattening (S-349), grouping (S-350), partitioning (S-351), and
-materializing (S-376). The handle is bindable immediately by `Store the result as ⟨name⟩` or usable inline in a
+whose rule defines a result: a creation, which returns a reference to the new entity (S-245); a query (S-428);
+and a collection action that produces a new collection — mapping (S-343), sorting (S-346), combining (S-348),
+flattening (S-349), grouping (S-350), partitioning (S-351), and materializing (S-376). No other statement has a
+result handle: a transition, a fact, a deletion, a mutation, an effect action, a directive, or a control
+construct produces no bindable value, and 	he result after one of them names nothing (S-545). The handle is bindable immediately by `Store the result as ⟨name⟩` or usable inline in a
 later statement (S-429). It may not be used before the statement that produced it, and no other statement may
 stand between the producer and its `Store`.
 
@@ -2236,7 +2253,11 @@ the `Time` effect (Part XVI) unless the declaration pins a logical clock (S-511)
 
 **S-511 — Logical clock.** A logical clock advances only when the program advances it:
 `Advance the test clock by ⟨duration⟩.` Under a logical clock, every time-dependent computation is
-reproducible, which is how time-dependent behaviour is tested deterministically (S-515).
+reproducible, which is how time-dependent behaviour is tested deterministically (S-515). Advancing a
+declared clock is not a capability: S-585's operation words name no operation for it, so no `Effects:`
+entry can state it and none is required. The clock is itself a declared resource (S-510), and a
+declaration that pins it names it explicitly (S-512). Reading a clock is a different matter and still
+requires the `Time` effect where S-509 requires one.
 
 **S-512 — Pinned clock.** A task may declare `Use the clock ⟨name⟩.` as a directive (S-225). Every clock
 read inside it then reads that clock, including reads inside called tasks unless the callee pins its own.
@@ -2628,7 +2649,9 @@ Effects:
 **S-585 — Capability.** Every effect entry names a capability: a category, an operation, and a scope. The
 canonical operation words are `read`, `create`, `write`, `delete`, `list`, `send`, `receive`, `execute`,
 `connect`, `open`, and `acquire`. The scope is a literal: a folder path, a host, a table, a device, a
-notification target, or `the program state`.
+notification target, or `the program state`. The operation is always one of those words, so a
+`State modification` entry is written `Write to the program state.`; `Modify` is not an operation word and a
+line beginning with it is not an effect entry (S-672).
 
 **S-586 — Scope narrowing.** A capability is exactly as broad as its scope. `Read files from the reports
 folder.` does not permit reading `../config`, the root, or a symbolic link that escapes the folder. A scope
