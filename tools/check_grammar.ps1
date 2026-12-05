@@ -8,7 +8,8 @@
 #   5. each of the eight S-174 statement categories is reachable from `statement`;
 #   6. every production has balanced parentheses;
 #   7. the body clauses of S-692 are confined to their owners, and the removed
-#      productions (`openStmt`, `retryStmt`) are neither defined nor referenced;
+#      productions (`openStmt`, `retryStmt`, `useClause`, `attemptBranch`) are
+#      neither defined nor referenced;
 #   8. the grammar does not claim a determinism verification it has not performed,
 #      and it keeps S-673 in force.
 #
@@ -219,13 +220,12 @@ foreach ($u in $unbalanced) {
     $failures++
 }
 
-# 7. body clauses confined to their owners (S-692)
+# 7. body clauses confined to their owners (S-692); withdrawn forms absent (S-695, S-489)
 $clauseOwners = @(
     @{ Clause = 'expectClause'; Owners = @('testDecl') },
-    @{ Clause = 'retryClause';  Owners = @('eventDecl', 'tryStmt') },
-    @{ Clause = 'useClause';    Owners = @('attemptBranch') }
+    @{ Clause = 'retryClause';  Owners = @('tryStmt') }
 )
-$removedProductions = @('openStmt', 'retryStmt')
+$removedProductions = @('openStmt', 'retryStmt', 'useClause', 'attemptBranch')
 
 $clauseProblems = @()
 foreach ($c in $clauseOwners) {

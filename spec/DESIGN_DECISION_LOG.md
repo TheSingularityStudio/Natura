@@ -108,12 +108,23 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | D-076 | Conformance suite must reference rule identifiers; untested rules block release. | ADOPT | S-675, S-676. |
 | D-077 | Reserved-word growth is a major-version change. | ADOPT | S-685. |
 
-## Stage 6 — Verification performed
+## Stage 6 — 0.5.1 semantic patch
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-078 | `Use` is removed from the language. S-568 and S-695 are withdrawn; `useClause` and `attemptBranch` are removed from the grammar. No replacement keyword is introduced and no existing mechanism is renamed. | CONF (user decision) | The clause had no consumer: it created no name, changed no state, and did not make the attempt result available, so an accepted `Use` had no observable effect. `Use` was never derivable in a released grammar, so removal changes no accepted program (S-690, S-683). |
+| D-079 | Handler retry is withdrawn from 0.5.1. S-489 is withdrawn; `retryClause` is not reachable from `eventDecl`; the `UnboundedRetry` diagnostic is withdrawn with it. S-493 is amended so that it no longer promises `the firing identity`. Handler retry is recorded as Q-035. | CONF (user decision) | The execution model was unstatable without amending S-481, S-485 and S-493, and S-493's `the firing identity` has no production. A construct whose behaviour is undefined is not accepted (S-690). |
+| D-080 | Attempt retry is kept and completed. `n` counts additional attempts (total ≤ `n + 1`); `Retry 0 times` performs one attempt; the governed unit is the single `actionStmt`; the failure branch runs once after the last attempt; `the error of the attempt` is the last attempt's error; retry is not a transaction and never rolls back external effects. | CONF (user decision) | It is the only retry position with a complete surrounding failure model (S-309, S-310) and a unit that introduces no names and observes no event snapshot. |
+| D-081 | The registry gains a `Withdrawn` status, distinct from `Deprecated` and `Reserved`. The status is emitted by `tools/build_registry.ps1` and documented in the specification's status table. | ADOPT | A rule withdrawn before release was never a capability, so S-686's retention period does not apply, and `Reserved` would wrongly imply a future implementation. Withdrawn rules keep their identifiers (D-003). |
+| D-082 | `Expect` and `Retry` are *clause heads*, a third closed category. They are neither reserved heads (S-156) nor contextual words (S-157); a clause head outside its owner is `MisplacedClause`. | ADOPT | Avoids growing the closed reserved-head list (S-685, a major-version change) while keeping the diagnostic precise; both closed lists remain unchanged. |
+| D-083 | A retry wait is an exact `Duration`, requires the `Time` effect (unless a logical clock is pinned, as S-509 provides), suspends, and never advances a clock by itself. A logical clock reaches the deadline only when a time source advances it. | ADOPT (refines the review's default) | The review proposed that a wait advance the logical clock; that would contradict S-511's "advances only when the program advances it". Suspension plus an external time source keeps S-511 intact and remains deterministic for a test that advances the clock explicitly. The `Time`-effect exception mirrors S-509 exactly. |
+
+## Stage 7 — Verification performed
 
 | Check | Method | Result |
 |---|---|---|
-| Rule identifier continuity | script over both documents | S-01 … S-691, no gaps, no duplicates |
-| Forward references | script over `S-nnn` mentions | every mention ≤ 691 and resolvable |
+| Rule identifier continuity | script over both documents | S-01 … S-702, no gaps, no duplicates |
+| Forward references | script over `S-nnn` mentions | every mention ≤ 702 and resolvable |
 | Grammar fences | manual review of `Natura_Formal_Grammar.md` | balanced |
 | Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry |
 | Examples | reviewed against canonical forms | consistent with the reference |

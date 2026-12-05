@@ -295,9 +295,10 @@ Every local time names a zone; ambiguous or nonexistent local times need an expl
 
 ```natura
 Try to run the task Calculate the average with the scores.
+Retry 2 times, waiting 2 seconds.
 
 If the attempt fails with a NotFoundError
-    Use the previous average.
+    Store the error of the attempt as the failure reason.
 Otherwise, if the attempt fails
     Return an error explaining the problem.
 Otherwise
@@ -307,8 +308,16 @@ The condition ends.
 The attempt ends.
 ```
 
-`Cancelled` is not an error; it is tested with `If the attempt was cancelled` (S-569). A `Try` without a failure
-branch is rejected (S-310).
+`Retry` is a clause of the attempted action and is legal only immediately after the `Try to` line (S-694). `n`
+counts additional attempts, so `Retry 2 times` permits three executions in total, and `Retry 0 times` performs the
+action once (S-697). Each attempt re-executes only that one action (S-696). The failure branch runs once, after the
+last attempt, and `the error of the attempt` is the error of the last attempt (S-698, S-700). A wait is an exact
+`Duration` and requires the `Time` effect (S-701). There is no fallback clause: a value produced on failure is an
+ordinary statement of the branch (S-568 is withdrawn).
+
+`Cancelled` is not an error; it is tested with `If the attempt was cancelled` (S-569) and never causes a retry
+(S-698). A `Try` without a failure branch is rejected (S-310). Retry is not available to event handlers
+(S-489 is withdrawn).
 
 ## 20. Transactions
 
@@ -370,6 +379,9 @@ Expect the report count is equal to 3, otherwise "three reports should be built"
 `null` · `None` · `nil` · truthiness · implicit conversions beyond S-530 · operator overloading · variadics ·
 generics · `async`/`await` · locks · `goto` · `try`/`catch` keywords · `class`/`interface` · decorators ·
 string interpolation · dynamic loading · reflection · implicit unit conversion · implicit task invocation ·
-implicit event creation · implicit mutation.
+implicit event creation · implicit mutation · a fallback clause (`Use`, withdrawn in 0.5.1) · handler retry
+(withdrawn in 0.5.1) · block-level retry.
+
+`Retry` exists in exactly one place: the clause of an attempted action inside `Try` (§19).
 
 

@@ -1,6 +1,6 @@
 # Natura Language Specification 0.5
 
-**Version:** 0.5 (Initial Language Specification)
+**Version:** 0.5.1 (semantic patch of 0.5 — see §0.7)
 **Supersedes:** 0.4 (Collection Update) — see §0.5 for the change summary
 **Status:** Normative, with explicitly marked reservations
 **Language of the specification:** English
@@ -31,6 +31,7 @@ and never reused. The complete list, with status and revision history, is mainta
 | **Recommended and adopted** | Selected under delegated design authority. S-76…S-137 and all rules from S-138 onward are in this class unless stated otherwise. |
 | **Pending user decision** | Awaits a user decision. No rule in this document is in this class except where explicitly stated. |
 | **Reserved for future version** | Deliberately absent from 0.5. |
+| **Withdrawn** | Appeared in a draft of a revision and was withdrawn before that revision was released. The identifier and its text are retained for traceability only: a withdrawn rule is not a current language capability, is not derivable from the grammar, and must not be relied on by any example or test. Introduced in 0.5.1 (D-081); it is used for S-489, S-568 and S-695. |
 | **Illustrative only** | Example with no normative force. |
 
 ### 0.3 Normative keywords
@@ -76,6 +77,21 @@ rule and an axiom is a defect in the specification, not a licence to violate the
 Parts I–II define what a Natura program *is*. Parts III–XII define what it *means*. Parts
 XIII–XVIII define what it *guarantees*. Parts XIX–XXIV define how it is *built, shipped, and
 maintained*. An implementer should read I, II, XIII, XIV, XXII, XXIII in that order first.
+
+### 0.7 Revision 0.5.1 — semantic patch
+
+0.5.1 is a patch revision (S-682): it removes two constructs whose semantics could not be completed and
+completes a third. It adds no statement category and changes no other meaning (S-684, S-691).
+
+| Change | Kind | Detail |
+|---|---|---|
+| `Use` removed | Withdrawal | S-568 and S-695 are withdrawn; `useClause` and `attemptBranch` are removed. No replacement keyword (D-078, R-12). |
+| Handler retry removed | Withdrawal | S-489 is withdrawn and `retryClause` is no longer reachable from `eventDecl`; `UnboundedRetry` is withdrawn with it (D-079, R-13, R-17). |
+| Attempt retry completed | New rules | S-696 … S-701 define the retry unit, counting, outcome, state and effects, termination, and the wait (D-080, R-15). |
+| Retry policy narrowed | Amendment | S-694 names one legal position (R-14); S-567 counts additional attempts and points at the new rules. |
+| Clause set reduced | Amendment | S-174 and S-692 name `Expect` and `Retry` only (R-16). |
+| Clause heads classified | New rule | S-702 makes `Expect`/`Retry` a third closed category; S-156 and S-157 are unchanged (D-082, R-18). |
+| `Withdrawn` status | Process | A rule withdrawn before release keeps its identifier and is marked `Withdrawn` (§0.2, D-081). |
 
 ---
 
@@ -314,8 +330,8 @@ statement in one of these categories:
 | Control flow | `If`, `Otherwise`, `For each`, `Repeat`, `While`, `Until`, `Try`, `Return` | alter execution | VII, VIII |
 
 A **body clause** (S-692) is not a statement and is not classified here: it is a logical line that
-is legal only inside the construct that owns it. The clauses are `Expect` (S-693), `Retry`
-(S-694), and `Use` (S-695). No other line is exempt.
+is legal only inside the construct that owns it. The clauses are `Expect` (S-693) and `Retry`
+(S-694). No other line is exempt.
 
 **S-175 — No category, no execution.** A sentence that reduces to no category is
 `UnclassifiableStatement`. A sentence that reduces to two categories is `AmbiguousStatement`.
@@ -1081,8 +1097,7 @@ by default (S-54 preserved).
 Try to run the task Calculate the average with the scores.
 
 If the attempt fails
-    Record the error of the attempt.
-    Use the previous average.
+    Store the error of the attempt as the failure reason.
 Otherwise
     Store the result of the attempt as the average score.
 The condition ends.
@@ -2051,9 +2066,17 @@ This is the intended division of labour: rules decide, handlers and tasks act.
 the commit has already happened (S-481). The error is reported to the event's error channel and remaining
 handlers for that event continue unless the event declares `stop on failure`.
 
-**S-489 — Retry.** `Retry ⟨n⟩ times, waiting ⟨duration⟩ between attempts.` declares a bounded retry policy.
-Count and delay are deterministic; an exact delay uses the logical clock of Part XII. An unbounded retry is
-`UnboundedRetry`.
+**S-489 — Retry.**
+*Status: Withdrawn in 0.5.1 (D-079). Not part of the language.*
+
+0.5.1 provides no retry capability for event handlers. This rule declared a bounded retry policy attached to a
+handler, but the execution model of such a policy was never stated: which snapshot a repeated attempt observes
+(S-481 fixes a post-commit snapshot per firing), whether handler locals are re-created per attempt (S-485 makes
+them local to one firing), whether handler writes roll back (S-488 and S-576 give no rollback), and how a repeat
+is recognised (S-493 promises `the firing identity`, which no production expresses). A construct whose
+behaviour cannot be determined is not accepted (S-690), so `retryClause` is not reachable from `eventDecl`.
+Handler retry is a reserved future design question (Q-035). Attempt retry (S-567, S-696 … S-701) is a different
+mechanism and is unaffected.
 
 **S-490 — Handler cancellation.** A handler may be cancelled like any task (S-321). Cancellation never rolls
 back the triggering commit (S-323).
@@ -2069,8 +2092,8 @@ triggers the commit order of the state versions (S-274), for occurrence triggers
 statements. Ordering across different events is not guaranteed and must not be relied upon.
 
 **S-493 — Duplicate suppression.** One commit produces at most one firing per (event, handler, subject)
-triple. Duplicates arising from retries carry the same firing identity, so a handler can detect a repeat by
-comparing `the firing identity`.
+triple. A firing is delivered to a handler once; it is not redelivered after a handler failure, because handler
+retry is withdrawn (S-489). The failure is reported instead (S-488, S-491).
 
 **S-494 — Propagation.** An event raised inside a handler does not fire nested events synchronously; it is
 queued and delivered after the current handler completes. This prevents unbounded synchronous cascades and is
@@ -2453,12 +2476,19 @@ naming a type the attempt cannot raise is `ImpossibleErrorTest`.
 remaining error types or fall through to a general branch. A narrowing chain with neither is
 `IncompleteErrorHandling`.
 
-**S-567 — Retry.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` retries the attempt up to `n` times. The count is
-fixed at entry, so a retry loop always terminates (S-489 states the same rule for handlers).
+**S-567 — Retry.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declares a retry policy for the attempted action of a
+`Try`. `⟨n⟩` counts additional attempts, so at most `⟨n⟩ + 1` attempts are made, and the count is fixed at entry,
+so a retry sequence always terminates (S-697). The execution model is S-696 … S-701. Retry is not available to
+event handlers (S-489 is withdrawn).
 
-**S-568 — Fallback.** A fallback value is expressed with ordinary conditional machinery: `Use ⟨expression⟩.`
-inside a failure branch. There is no separate fallback operator, because the branch is already where the
-decision is written.
+**S-568 — Fallback.**
+*Status: Withdrawn in 0.5.1 (D-078). Not part of the language.*
+
+0.5.1 has no fallback clause and no fallback operator. A failure branch is an ordinary block of statements
+(S-309, S-310), and anything the branch produces is produced by an ordinary statement of that branch — for
+example a binding (S-174, S-300). A value that may be absent is expressed by an optional type and its explicit
+presence handling (S-400, S-523). The `Use` form this rule defined was withdrawn because no construct consumed a
+branch value, so an accepted `Use` clause had no observable effect.
 
 **S-569 — Cancellation.** `Cancelled` is not an error class and is never caught by an error handler. It is
 handled by `If the attempt was cancelled` (S-322). Catching it as an error is `CancellationMisuse`.
@@ -3032,15 +3062,16 @@ the release notes with a rule identifier and a conformance test demonstrating th
 
 ## 94. Statement categories and body clauses
 
-These four rules were added by the 0.5.1 defect revision (S-680; revision entries R-07 … R-11). They belong to
-the statement-category and grammar material of Parts VII and XXIII and are placed here so that rule numbers stay
-in document order. None of them changes the meaning of an existing rule (S-691).
+These rules were added by the 0.5 revision (S-680; revision entries R-07 … R-11) and amended by the 0.5.1
+semantic patch (R-12 … R-18). They belong to the statement-category and grammar material of Parts VII and XXIII
+and are placed here so that rule numbers stay in document order. None of them changes the meaning of an existing
+rule (S-691).
 
 **S-692 — Body clauses.** A *body clause* is a logical line that is legal only inside the construct that owns
 it. A body clause is not a statement: it has no category under S-174, it is never classified by S-175 or S-176,
-it introduces no name, and it creates no scope (S-145). The set is closed: `Expect` (S-693), `Retry` (S-694),
-and `Use` (S-695). A clause outside the construct that owns it is `MisplacedClause`. Adding a body clause is a
-grammar change (S-680).
+it introduces no name, and it creates no scope (S-145). The set is closed: `Expect` (S-693) and `Retry` (S-694).
+`Use` (S-695) was withdrawn in 0.5.1 and is no longer a clause. A clause outside the construct that owns it is
+`MisplacedClause` (S-702). Adding a body clause is a grammar change (S-680).
 
 **S-693 — Test assertion.** `Expect ⟨condition⟩, otherwise ⟨message⟩.` (S-649) is a body clause of a test
 declaration and of nothing else:
@@ -3054,20 +3085,78 @@ declaration and of nothing else:
    (S-649).
 
 **S-694 — Retry policy.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declares a bounded retry policy; it does not
-perform an operation (S-489, S-567). It is a body clause (S-692), legal in exactly two positions: immediately
-after the trigger of an event, where it governs the handler (S-489), and immediately after the attempted action
-of a `Try`, where it governs the attempt (S-567). It is not classified as Action: S-174 names no `Retry` head,
-and the policy is fixed at entry rather than evaluated at a point in the statement stream. `⟨n⟩` is an integer
-literal, so the count cannot depend on run-time state. An unbounded retry is `UnboundedRetry` (S-489); a `Retry`
-in any other position is `MisplacedClause`.
+perform an operation (S-567). It is a body clause (S-692), legal in exactly one position: immediately after the
+attempted action of a `Try`, where it governs that attempt (S-567, S-696). It is not classified as Action: S-174
+names no `Retry` head, and the policy is fixed at entry rather than evaluated at a point in the statement stream.
+`⟨n⟩` is an integer literal, so the count cannot depend on run-time state; a count that is not an integer literal
+does not derive as a clause. Because the count is always a literal, 0.5.1 has no unbounded retry form, and the
+`UnboundedRetry` diagnostic is withdrawn with S-489. A `Retry` in any other position, including immediately after
+an event trigger, is `MisplacedClause` (S-702).
 
-**S-695 — Fallback value.** `Use ⟨expression⟩.` declares the fallback value of a failure branch (S-568). It is a
-body clause (S-692), legal only inside a branch whose condition is an attempt test (S-309, S-565, S-569), and at
-most once per branch. It is neither a binding nor a transition: it creates no name, mutates no state, and it does
-not make `the result of the attempt` available on failure (S-309 is unchanged). Its expression must be effect-free
-(S-177, S-589). No construct in 0.5 consumes a branch's fallback value, so an accepted `Use` clause has no
-observable effect; whether a fallback should bind a value is recorded for adjudication as A-1 in
-`reports/Grammar_Closure_Report.md`.
+**S-695 — Fallback value.**
+*Status: Withdrawn in 0.5.1 (D-078). Not part of the language.*
+
+The `Use ⟨expression⟩.` clause is removed. It declared a branch value that nothing could consume: it created no
+name, changed no state, and did not make `the result of the attempt` available on failure (S-309 was unchanged).
+`useClause` is neither defined nor reachable, a logical line beginning with `Use` other than the clock directive is
+`UnclassifiableStatement`, and the only accepted line beginning with `Use` is the clock directive `Use the clock
+⟨name⟩.` (S-512).
+
+## 95. Attempt retry
+
+These seven rules were added by the 0.5.1 semantic patch (S-680; revision entry R-15) to complete the retry
+mechanism that S-567 declares. They apply to attempt retry only; handler retry is withdrawn (S-489). None of them
+changes the meaning of an existing rule (S-691).
+
+**S-696 — Retry unit.** A `Retry` clause governs exactly the `actionStmt` that follows `Try to` and to which the
+clause is attached. Each attempt re-executes that one action statement, including re-evaluation of its argument
+expressions against the state at the start of that attempt (S-260). No other line is re-executed: the rest of the
+`Try` block, the failure branch, the enclosing `Task`, and the enclosing handler all run once. Retry never becomes
+a general block-level repetition; repeated statements are expressed with `Repeat` (S-412).
+
+**S-697 — Retry counting.** `⟨n⟩` counts additional attempts. The sequence makes one initial attempt and then at
+most `⟨n⟩` further attempts, so the total is at most `⟨n⟩ + 1`. `Retry 0 times` performs the action once and never
+retries. The count is fixed when the `Try` is entered, so it cannot depend on run-time state (S-694) and the
+sequence always terminates. A negative count is `NegativeRetry`.
+
+**S-698 — Retry outcome.** An attempt succeeds or fails as S-309 defines for the action. A retry happens only
+when an attempt fails with an error. Success ends the sequence immediately and the `Otherwise` branch is taken.
+Cancellation is not an error and never causes a retry (S-322, S-569). When the sequence ends in failure,
+`the attempt` denotes the outcome of the last attempt and `the error of the attempt` is the error raised by that
+last attempt. Errors of earlier attempts are not aggregated, not retained, and not observable: `the error of the
+attempt` never denotes an earlier attempt's error. `the result of the attempt` remains available only on success
+(S-305, S-309).
+
+**S-699 — Retry, state, and effects.** Retry is not a transaction. A failed attempt's partial effects are not
+undone by the next attempt: single-statement atomicity applies within each attempt (S-264 for a transition,
+S-362 for a collection mutation, S-571 for a computation), and nothing more. State written by a failed attempt
+remains visible to the next attempt. External effects already performed are never rolled back (S-323, S-576) and
+may therefore be repeated on every attempt; a program that must not repeat an external effect either performs it
+after the retry sequence or makes it idempotent. Retry does not make an action transactional, and a `Try` cannot
+retry a transaction, because a transaction is a control statement rather than an action.
+
+**S-700 — Retry termination.** The sequence stops at the first success, at cancellation, or when the attempts
+permitted by `⟨n⟩` are used. The failure branch runs exactly once, after the sequence ends in failure, and its
+execution never restarts the sequence. `Stop the attempt.` (S-403) exits the `Try` and ends the sequence.
+
+**S-701 — Retry wait.** `waiting ⟨duration⟩` is the interval between one attempt's end and the next attempt's
+start. It is never applied before the first attempt, never after the last attempt, and never when the clause omits
+it: there is no implicit wait. The value must be an exact `Duration` (S-184); a calendar duration is
+`CalendarContextRequired` (S-184) and a value of another type is `TypeMismatch`. A wait suspends the `Try` until
+its deadline. It is a timed operation and therefore requires the `Time` effect (S-509, S-518), except when the
+enclosing declaration pins a logical clock (S-512), exactly as S-509 provides for a clock read; it is
+cancellation-aware (S-321). A wait never advances a clock by itself (S-511): the deadline is measured on the
+governing clock — the system clock by default, or the pinned clock under S-512 — and a logical clock reaches a
+deadline only when a time source advances it (S-511, S-515). A deterministic test therefore advances the pinned
+logical clock explicitly.
+
+**S-702 — Clause heads.** `Expect` and `Retry` are *clause heads*: words that begin a body clause only in the
+construct that owns the clause (S-692). They form a third closed category. They are not reserved heads under
+S-156, whose list is unchanged, and they are not contextual words under S-157. A logical line whose first word is
+a clause head and that is not inside the owning construct is `MisplacedClause`, not `UnclassifiableStatement`
+(S-175) and not `AmbiguousStatement`; a line whose first word is a clause head inside the owning construct but
+whose remainder does not derive as that clause is `UnclassifiableStatement`. Head recognition applies only to the
+first word of a logical line, so the word may still appear inside a name (`the retry count`).
 
 ---
 

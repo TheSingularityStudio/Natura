@@ -26,6 +26,8 @@ now a confirmed architectural commitment, not an open question.
 | Q-015 | Time-zone database source and update policy. | Named IANA zones resolved at run time; database version reported (S-504, S-688). | Distribution policy, not language semantics. |
 | Q-016 | Whether `Shared` containers need multi-key atomic operations. | Reserved: single-container atomic operations only (S-603, S-604). | Needs the concurrency model to mature in use. |
 | Q-017 | Whether `Find any` should be deprecated now that it is a synonym for `Find the first`. | Kept as an approved variant (S-337). | Purely editorial; harmless while documented. |
+| Q-036 | Does `Store ⟨expr⟩ as the ⟨name⟩` re-bind an existing name or re-declare it? | Unstated. `DuplicateName` (S-158) applies to declarations; no rule covers a second `Store` of the same name in one scope. | Pre-existing gap, made visible by any repeated block. Attempt retry does **not** raise it: a retried unit is an `actionStmt`, and `Store` is a Binding, not an Action (S-174), so a `Store` can never be inside a retried unit. |
+| Q-038 | Unit words are plural only (`days`, `seconds`), so `1 day` is not a quantity literal even though S-511's and example 06's prose uses it. | A singular time unit does not derive; the canonical form is a plural unit (`2 days`) or a variable. | Pre-existing lexical gap, discovered while specifying the retry wait. Fixing it changes the closed unit registry (S-179) and must not be smuggled into a semantic patch. |
 
 ## C. Reserved for a future version (declared out of scope)
 
@@ -46,6 +48,7 @@ now a confirmed architectural commitment, not an open question.
 | Q-032 | Runtime event subscription and unsubscription. | S-496 |
 | Q-033 | Historical and as-of queries over state. | S-520 |
 | Q-034 | Persisted caches across runs. | S-318 |
+| Q-035 | Handler retry: the execution model of a bounded retry policy on an event handler — which snapshot a repeated attempt observes, whether handler locals are re-created, whether handler writes roll back, whether external effects repeat, how a repeat is recognised, and whether a retry wait blocks the event queue. | S-489 (withdrawn) |
 
 ## D. Closed by this design pass
 
@@ -68,3 +71,13 @@ Kept for traceability. These were open in 0.4 (its §41 listed fifteen) and are 
 | 13. `Find any`, set-operation ordering, empty aggregates | S-337, S-353, S-356 … S-358 |
 | 14. Mutation atomicity, lazy failure/cancellation, limits | S-98 of 0.4 preserved, plus S-362, S-374, S-375, S-381 |
 | 15. `Before commit` transactional guarantees | S-469, S-574 |
+
+## E. Closed by the 0.5.1 semantic patch
+
+| Item | Resolution |
+|---|---|
+| A-1 — what a `Use` clause binds | Closed by withdrawal: `Use` is removed (D-078, S-568 and S-695 withdrawn). No replacement keyword and no binding. |
+| Retry — do the event and attempt positions share one semantics? | Closed by separation: attempt retry is completed (S-696 … S-701), handler retry is withdrawn (D-079, S-489). |
+| `Expect`/`Retry` classification against the closed word lists | Closed: clause heads are a third closed category (S-702, D-082); S-156 and S-157 are unchanged. |
+| Registry status for a rule withdrawn before release | Closed: `Withdrawn` (D-081). |
+| S-493 promised `the firing identity`, which no production expresses | Closed by amendment (R-19): the promise is removed with handler retry; a firing is delivered once and a failure is reported. |

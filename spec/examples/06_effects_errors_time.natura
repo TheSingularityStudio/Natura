@@ -1,6 +1,6 @@
 # Natura 0.5 — Example 6: effects, errors, transactions, time, concurrency
-# Demonstrates: effect declaration and narrowing, try/attempt recovery, error narrowing,
-# transaction with before-commit validation, logical clock, scheduled event,
+# Demonstrates: effect declaration and narrowing, try/attempt recovery with attempt retry,
+# error narrowing, transaction with before-commit validation, logical clock, scheduled event,
 # shared state, parallel region and channel.
 
 Task: Generate a report
@@ -15,10 +15,14 @@ Effects:
         Create files in the reports folder.
     Notifications:
         Send a notification to the report owner.
+    Time:
+        Read the clock.
 
 Try to run the task Calculate the average with the scores.
+Retry 2 times, waiting 2 seconds.
 
 If the attempt fails
+    Store the error of the attempt as the failure reason.
     Send a notification to the report owner with "The report could not be generated".
     Return an error explaining the problem.
 Otherwise

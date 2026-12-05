@@ -1,13 +1,14 @@
 # Natura Semantic Rules Registry
 
-**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-695).
+**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-702).
 **Do not edit by hand:** regenerate with `tools/build_registry.ps1` so the index cannot drift from the specification.
 
 | Range | Count | Status |
 |---|---|---|
 | S-01 … S-75 | 75 | **Confirmed** |
 | S-76 … S-137 | 62 | **Recommended and adopted** (0.4 collection semantics) |
-| S-138 … S-695 | 558 | **Recommended and adopted** (0.5) |
+| S-138 … S-702 | 565 | **Recommended and adopted** (0.5) |
+| S-489, S-568, S-695 | 3 | **Withdrawn** (0.5.1) |
 
 ## Status vocabulary
 
@@ -18,6 +19,18 @@
 | **Pending user decision** | Awaits the user. No rule in this registry is in this class. |
 | **Reserved for future version** | Stated as out of scope by a rule that says so. |
 | **Deprecated** | Still functional; scheduled for removal in a major version (S-686). |
+| **Withdrawn** | Appeared in a draft of a revision and was withdrawn before that revision was released. The identifier and text are retained for traceability; a withdrawn rule is not a current language capability, is not derivable from the grammar, and must not be used by an example or a test (D-081, S-691). |
+
+## Withdrawn rules
+
+These rules are listed in Part B with a **(Withdrawn)** marker. They keep their identifiers (D-003) but are not
+current capabilities.
+
+| ID | Title | Section |
+|---|---|---|
+| S-489 | Retry. | Part XI — Events and Reactive Behaviour |
+| S-568 | Fallback. | Part XV — Errors and Safety |
+| S-695 | Fallback value. | Part XXIV — Versioning and Compatibility |
 
 ## Revision history
 
@@ -33,9 +46,17 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | R-06 | S-619 | Passing a handle grants a borrow; the callee may not store it. | No change to observable behaviour; removes an ambiguity. |
 | R-07 | S-174 | Scoping sentence added: a body clause (S-692) is not a statement and is not classified by S-174. | Keeps the closed registry literally accurate without opening a ninth category. |
 | R-08 | S-309 | Illustrative program canonicalised: `Try to run the task Calculate the average with the scores.` replaces `Try to calculate the average of the scores.` | The illustration now uses a form the grammar derives; no semantic change (S-672). |
-| R-09 | S-692 … S-695 | New rules: body clauses, test assertion, retry policy, fallback value. | `Expect`, `Retry` and `Use` are clause-only and confined to their owners; no new statement category. |
+| R-09 | S-692 … S-695 | New rules: body clauses, test assertion, retry policy, fallback value. | `Expect`, `Retry` and `Use` are clause-only and confined to their owners; no new statement category. Amended by R-12 and R-15. |
 | R-10 | Grammar `actionStmt`, `effectAction` | `retryStmt` removed from Action (S-694); `openStmt` removed because no rule states an opening form (S-618, S-645). | Narrows acceptance of two forms the specification never defined (S-690); no program with defined behaviour changes meaning. |
 | R-11 | Grammar §0 | The "unambiguous by construction" claim is replaced by a structural-closure statement; S-673 is no longer claimed. | Removes an unsupported claim; S-673 itself remains in force unchanged. |
+| R-12 | S-568, S-695 | `Use` removed from the language; both rules withdrawn (D-078). `useClause` and `attemptBranch` removed from the grammar. | No fallback clause exists and no replacement keyword is introduced. A failure branch is ordinary statements (S-309, S-310). `Use` was never derivable in a released grammar, so no accepted program changes meaning. |
+| R-13 | S-489 | Handler retry withdrawn (D-079); `retryClause` is no longer reachable from `eventDecl`. | No retry capability for event handlers; `UnboundedRetry` is no longer reachable. Handler retry recorded as Q-035. No defined program changes meaning. |
+| R-14 | S-694 | Retry policy narrowed to the attempt position only. | One legal position, confined by grammar; a `Retry` elsewhere is `MisplacedClause` (S-702). |
+| R-15 | S-696 … S-701 | New rules completing attempt retry: retry unit, counting, outcome and error identity, state and effects, termination, wait. | Attempt retry now has a complete, testable execution model. No other rule changes meaning (S-691). |
+| R-16 | S-174, S-692 | Closed clause set reduced to `Expect` and `Retry`. | The statement-category registry stays literally accurate; still no ninth category. |
+| R-17 | Grammar `eventDecl`, `ifStmt` | `retryClause?` removed from `eventDecl`; a failure branch is `statement*`. | Narrows acceptance of two forms whose semantics were undefined (S-690); no program with defined behaviour changes meaning. |
+| R-18 | S-702 (new) | Clause heads classified as a third closed category. | `Expect`/`Retry` are neither reserved heads (S-156) nor contextual words (S-157); both closed lists are unchanged. A misplaced clause is `MisplacedClause`. |
+| R-19 | S-493 | The sentence promising `the firing identity` for retried deliveries is removed; a firing is delivered once and a handler failure is reported (S-488, S-491). | No rule expressed `the firing identity` and handler retry is withdrawn. No defined program changes meaning; a promised but unimplementable value is no longer promised. |
 
 ## Part A — 0.4 baseline rules (S-01 … S-137)
 
@@ -179,7 +200,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-136 | Pure Rule Evaluation | Part XIV — Natura 0.4 Collection Semantics |
 | S-137 | Rule Violation Handling | Part XIV — Natura 0.4 Collection Semantics |
 
-## Part B — 0.5 rules (S-138 … S-695)
+## Part B — 0.5 rules (S-138 … S-702)
 
 | ID | Title | Section |
 |---|---|---|
@@ -534,7 +555,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-486 | Handler effects. | Part XI — Events and Reactive Behaviour |
 | S-487 | Handlers may act; rules may not. | Part XI — Events and Reactive Behaviour |
 | S-488 | Handler failure. | Part XI — Events and Reactive Behaviour |
-| S-489 | Retry. | Part XI — Events and Reactive Behaviour |
+| S-489 | Retry. **(Withdrawn)** | Part XI — Events and Reactive Behaviour |
 | S-490 | Handler cancellation. | Part XI — Events and Reactive Behaviour |
 | S-491 | Delivery guarantee. | Part XI — Events and Reactive Behaviour |
 | S-492 | Ordering. | Part XI — Events and Reactive Behaviour |
@@ -613,7 +634,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-565 | Handling form. | Part XV — Errors and Safety |
 | S-566 | Exhaustive handling. | Part XV — Errors and Safety |
 | S-567 | Retry. | Part XV — Errors and Safety |
-| S-568 | Fallback. | Part XV — Errors and Safety |
+| S-568 | Fallback. **(Withdrawn)** | Part XV — Errors and Safety |
 | S-569 | Cancellation. | Part XV — Errors and Safety |
 | S-570 | Resource exhaustion. | Part XV — Errors and Safety |
 | S-571 | Partial results. | Part XV — Errors and Safety |
@@ -740,4 +761,11 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-692 | Body clauses. | Part XXIV — Versioning and Compatibility |
 | S-693 | Test assertion. | Part XXIV — Versioning and Compatibility |
 | S-694 | Retry policy. | Part XXIV — Versioning and Compatibility |
-| S-695 | Fallback value. | Part XXIV — Versioning and Compatibility |
+| S-695 | Fallback value. **(Withdrawn)** | Part XXIV — Versioning and Compatibility |
+| S-696 | Retry unit. | Part XXIV — Versioning and Compatibility |
+| S-697 | Retry counting. | Part XXIV — Versioning and Compatibility |
+| S-698 | Retry outcome. | Part XXIV — Versioning and Compatibility |
+| S-699 | Retry, state, and effects. | Part XXIV — Versioning and Compatibility |
+| S-700 | Retry termination. | Part XXIV — Versioning and Compatibility |
+| S-701 | Retry wait. | Part XXIV — Versioning and Compatibility |
+| S-702 | Clause heads. | Part XXIV — Versioning and Compatibility |
