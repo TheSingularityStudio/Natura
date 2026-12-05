@@ -53,7 +53,7 @@ The either class is the union of the class a students and the class b students.
 The only class a is the class a students without the class b students.
 
 # Lazy and infinite collections must be consumed with a bound (S-376, S-377).
-The passing scores are a lazy collection containing the scores that are at least 60.
+The lazy passing scores are a lazy collection containing the scores that are at least 60.
 
 The natural numbers are an infinite collection beginning at 1, increasing by 1.
 

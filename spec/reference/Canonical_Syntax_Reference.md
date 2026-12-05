@@ -100,10 +100,12 @@ The temperature is 25 degrees Celsius.
 The age is an Integer, initially 18.
 The name is a Text.
 The passing score is a constant 60.
+The student records are [].
 ```
 
-`is` declares; `becomes` and `Set … to` transition (S-259). A variable without an initializer must be assigned
-on every path before a read (S-221).
+`is` declares; `becomes` and `Set … to` transition (S-259). A plural subject may be written `are`; it declares
+exactly the same variable (S-220). A variable without an initializer must be assigned on every path before a
+read (S-221).
 
 ## 8. Task declaration
 
@@ -135,7 +137,7 @@ Run the task Generate a report with "December" and scores: [85, 92, 76].
 Store the average as the report average.
 ```
 
-Positional arguments come before named ones (S-298). Separators are `,`, `and`, or a line break (S-296).
+Positional arguments come before named ones (S-298). Separators are `,`, `and`, or a line break (S-296), and the three forms are equivalent (S-297). A separator may stand immediately before a named parameter, as in `with "December" and format: "PDF"`; it is punctuation and never becomes part of the parameter name.
 
 ## 10. Effects
 
@@ -149,7 +151,7 @@ Effects:
     Notifications:
         Send a notification to the teacher.
     State modification:
-        Modify the program state.
+        Write to the program state.
 ```
 
 A scope is mandatory: `Read files.` is rejected (S-586). The caller must declare everything a callee needs
@@ -198,20 +200,33 @@ While the count of the queue is greater than 0
 The iteration ends.
 
 Repeat until the count of the queue is equal to 0
-    Skip to the next job.
+    Remove the first element of the queue from the queue.
+The iteration ends.
+
+For each student in students
+    If the student's score is equal to 0
+        Skip to the next student.
+    The condition ends.
 The iteration ends.
 ```
 
 `Stop the iteration.` exits the innermost loop; `Stop the ⟨name⟩ loop.` names an outer one (S-416);
-`Skip to the next ⟨x⟩.` continues.
+`Skip to the next ⟨element⟩.` continues, naming the iteration variable of the enclosing `For each`.
 
 ## 14. Queries and aggregation
 
 ```natura
 Find all score whose is at least 60.
+Store the result as the passing scores.
+
 Find the first score whose is greater than 90.
+Store the result as the best score.
+
 Find none score whose is greater than 100.
+Store the result as the out of range check.
+
 Check the rule Valid scores.
+Store the result as the rule status.
 
 The how many is the count of the scores.
 The total is the total of the scores.
@@ -219,7 +234,7 @@ The best is the maximum of the scores, or nothing.
 The average score is the average of the scores.
 ```
 
-`Find any` is an approved synonym of `Find the first` (S-337), never an arbitrary choice.
+`Find any` is an approved synonym of `Find the first` (S-337), never an arbitrary choice. Every statement whose rule gives it a result — an invocation (S-294), a query (S-428), or a collection action (S-343, S-346) — is bound by the immediately following `Store the result as ⟨name⟩` (S-300, S-429).
 
 ## 15. Collection operations
 
@@ -294,12 +309,14 @@ Every local time names a zone; ambiguous or nonexistent local times need an expl
 ## 19. Errors
 
 ```natura
-Try to calculate the average of the scores.
+Try to run the task Calculate the average with the scores.
+Retry 2 times, waiting 2 seconds.
 
 If the attempt fails with a NotFoundError
-    Use the previous average.
+    Store the error of the attempt as the failure reason.
+    Send a notification to the operator with "A score was not found".
 Otherwise, if the attempt fails
-    Return an error explaining the problem.
+    Send a notification to the operator with "The average could not be computed".
 Otherwise
     Store the result of the attempt as the average score.
 The condition ends.
@@ -307,8 +324,28 @@ The condition ends.
 The attempt ends.
 ```
 
-`Cancelled` is not an error; it is tested with `If the attempt was cancelled` (S-569). A `Try` without a failure
-branch is rejected (S-310).
+`Retry` is a clause of the attempted action and is legal only immediately after the `Try to` line (S-694). Its
+`waiting` phrase is optional: `Retry ⟨n⟩ times.` and `Retry ⟨n⟩ times, waiting ⟨duration⟩.` are the two canonical
+forms, and omitting the phrase means no pause, not a default one (S-567, S-701). `n` counts additional attempts,
+so `Retry 2 times` permits three executions in total, and `Retry 0 times` performs the action once (S-697). The
+count is an integer literal; `Retry -1 times` is `NegativeRetry`, and a count that is not an integer literal does
+not derive (S-694, S-706). Each attempt re-executes only that one action (S-696). The failure branch runs once,
+after the last attempt, and `the error of the attempt` is the error of the last attempt (S-698, S-700).
+
+`the error of the attempt` is a read-only reference to the error object: it keeps the error's type, identity, and
+payload, and it is not a conversion to a value (S-703). `Store the error of the attempt as the ⟨name⟩.` binds that
+object, not a copy and not a converted value (S-704). The error object can be passed to a parameter declared with
+its error type; it can never become a task result and is never converted to `Text` implicitly (S-563).
+
+A narrowing chain is checked in a fixed order: feasibility first, so a branch naming a type the action cannot
+raise is `ImpossibleErrorTest`, then exhaustiveness, so a narrowing chain with no general failure branch is
+`IncompleteErrorHandling` (S-565, S-566, S-705). A wait is an exact `Duration` and requires the `Time` effect
+(S-701). There is no fallback clause: a value produced on failure is an ordinary statement of the branch (S-568 is
+withdrawn).
+
+`Cancelled` is not an error; it is tested with `If the attempt was cancelled` (S-569) and never causes a retry
+(S-698). A `Try` without a failure branch is rejected (S-310). Retry is not available to event handlers
+(S-489 is withdrawn).
 
 ## 20. Transactions
 
@@ -370,6 +407,14 @@ Expect the report count is equal to 3, otherwise "three reports should be built"
 `null` · `None` · `nil` · truthiness · implicit conversions beyond S-530 · operator overloading · variadics ·
 generics · `async`/`await` · locks · `goto` · `try`/`catch` keywords · `class`/`interface` · decorators ·
 string interpolation · dynamic loading · reflection · implicit unit conversion · implicit task invocation ·
-implicit event creation · implicit mutation.
+implicit event creation · implicit mutation · a fallback clause (`Use`, withdrawn in 0.5.1) · handler retry
+(withdrawn in 0.5.1) · block-level retry · an implicit wait between attempts · an implicit error-to-value
+conversion · `the result of the task` · `the error of the task` · an unnamed rule surface.
+
+`Retry` exists in exactly one place: the clause of an attempted action inside `Try` (§19). `the error of the
+attempt` is a reference to the error object, never a value converted from it (§19). `the result of the attempt`
+and `the error of the attempt` are the only two attempt expressions; a task's result is bound with
+`Store the result as ⟨name⟩` (§9) and its error is reached through a failure branch (§19). A rule is always
+written with a `Rule:` header (§16); a condition sentence without one does not derive (S-478).
 
 

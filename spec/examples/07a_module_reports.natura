@@ -3,6 +3,8 @@
 
 Module: Reports
 
+Uses: Files
+
 Exports:
     the task Generate a report
     the task Calculate the average

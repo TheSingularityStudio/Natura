@@ -1,13 +1,20 @@
 # Natura 0.5 — Example 6: effects, errors, transactions, time, concurrency
-# Demonstrates: effect declaration and narrowing, try/attempt recovery, error narrowing,
-# transaction with before-commit validation, logical clock, scheduled event,
+# Demonstrates: effect declaration and narrowing, try/attempt recovery with attempt retry,
+# error narrowing, transaction with before-commit validation, logical clock, scheduled event,
 # shared state, parallel region and channel.
+
+Uses: Files
+
+A Student is a person with:
+    a name, which is Text
+    a score, which is an Integer, which may change
 
 Task: Generate a report
 
 The input includes:
     a title, which is Text
     scores, which is a collection of Integers
+    a report owner, which is Text
 
 Effects:
     File access:
@@ -15,12 +22,15 @@ Effects:
         Create files in the reports folder.
     Notifications:
         Send a notification to the report owner.
+    Time:
+        Read the clock.
 
-Try to calculate the average of the scores.
+Try to run the task Calculate the average with the scores.
+Retry 2 times, waiting 2 seconds.
 
 If the attempt fails
+    Store the error of the attempt as the failure reason.
     Send a notification to the report owner with "The report could not be generated".
-    Return an error explaining the problem.
 Otherwise
     Store the result of the attempt as the report average.
 The condition ends.
@@ -42,7 +52,7 @@ The input includes:
 
 Effects:
     State modification:
-        Modify the program state.
+        Write to the program state.
 
 Begin a transaction
     Set the student's score to the new score.
@@ -53,7 +63,15 @@ Event: Morning report
 
 Every day at 09:00 in the Europe/Berlin zone
 
-Run the task Generate a report with "Daily report" and scores: [1, 2, 3].
+Effects:
+    File access:
+        Create files in the reports folder.
+    Notifications:
+        Send a notification to the report owner.
+    Time:
+        Read the clock.
+
+Run the task Generate a report with "Daily report" and scores: [1, 2, 3] and report owner: "the board".
 
 The test clock is a logical clock.
 
@@ -61,4 +79,10 @@ Task: Simulate a morning
 
 Use the clock the test clock.
 
-Advance the test clock by 1 day.
+Advance the test clock by 24 hours.
+
+Task: Calculate the average
+
+The input is scores, which is a collection of Integers.
+
+The result is the average of the scores.

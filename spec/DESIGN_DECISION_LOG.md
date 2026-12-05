@@ -108,14 +108,70 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | D-076 | Conformance suite must reference rule identifiers; untested rules block release. | ADOPT | S-675, S-676. |
 | D-077 | Reserved-word growth is a major-version change. | ADOPT | S-685. |
 
-## Stage 6 — Verification performed
+## Stage 6 — 0.5.1 semantic patch
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-078 | `Use` is removed from the language. S-568 and S-695 are withdrawn; `useClause` and `attemptBranch` are removed from the grammar. No replacement keyword is introduced and no existing mechanism is renamed. | CONF (user decision) | The clause had no consumer: it created no name, changed no state, and did not make the attempt result available, so an accepted `Use` had no observable effect. `Use` was never derivable in a released grammar, so removal changes no accepted program (S-690, S-683). |
+| D-079 | Handler retry is withdrawn from 0.5.1. S-489 is withdrawn; `retryClause` is not reachable from `eventDecl`; the `UnboundedRetry` diagnostic is withdrawn with it. S-493 is amended so that it no longer promises `the firing identity`. Handler retry is recorded as Q-035. | CONF (user decision) | The execution model was unstatable without amending S-481, S-485 and S-493, and S-493's `the firing identity` has no production. A construct whose behaviour is undefined is not accepted (S-690). |
+| D-080 | Attempt retry is kept and completed. `n` counts additional attempts (total ≤ `n + 1`); `Retry 0 times` performs one attempt; the governed unit is the single `actionStmt`; the failure branch runs once after the last attempt; `the error of the attempt` is the last attempt's error; retry is not a transaction and never rolls back external effects. | CONF (user decision) | It is the only retry position with a complete surrounding failure model (S-309, S-310) and a unit that introduces no names and observes no event snapshot. |
+| D-081 | The registry gains a `Withdrawn` status, distinct from `Deprecated` and `Reserved`. The status is emitted by `tools/build_registry.ps1` and documented in the specification's status table. | ADOPT | A rule withdrawn before release was never a capability, so S-686's retention period does not apply, and `Reserved` would wrongly imply a future implementation. Withdrawn rules keep their identifiers (D-003). |
+| D-082 | `Expect` and `Retry` are *clause heads*, a third closed category. They are neither reserved heads (S-156) nor contextual words (S-157); a clause head outside its owner is `MisplacedClause`. | ADOPT | Avoids growing the closed reserved-head list (S-685, a major-version change) while keeping the diagnostic precise; both closed lists remain unchanged. |
+| D-083 | A retry wait is an exact `Duration`, requires the `Time` effect (unless a logical clock is pinned, as S-509 provides), suspends, and never advances a clock by itself. A logical clock reaches the deadline only when a time source advances it. | ADOPT (refines the review's default) | The review proposed that a wait advance the logical clock; that would contradict S-511's "advances only when the program advances it". Suspension plus an external time source keeps S-511 intact and remains deterministic for a test that advances the clock explicitly. The `Time`-effect exception mirrors S-509 exactly. |
+
+## Stage 7 — 0.5.1 closure patch
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-084 | `the error of the attempt` is a read-only reference to the error object, and `Store the error of the attempt as the ⟨name⟩.` binds that object. The binding keeps the error's declared type, identity, payload, and raising site; it is neither a conversion (S-311, S-563) nor a copy, and it never makes the attempt successful. | ADOPT (P-02) | The S-309 illustration already used the form, while S-311 and S-563 forbid error-to-value conversion. Naming the reference and the binding as object operations makes the three ideas distinct — reference, ordinary result, explicit conversion — without touching the type system or `Store`'s general scoping (Q-036). |
+| D-085 | Error-test feasibility (S-565) is decided before exhaustiveness (S-566). An impossible test handles nothing, so it cannot make a chain exhaustive; the two findings are independent and may both be reported. | ADOPT (P-03) | The two diagnostics could both apply and no order was stated. Making the order semantic rather than a parser preference keeps S-580 (cascade suppression) and S-582 (output order) as the only general rules, so no second priority system exists. |
+| D-086 | The count slot of a `Retry` clause is a numeric-literal position: the sign belongs to the literal when it directly precedes a digit, so `Retry -1 times` reaches `NegativeRetry` rather than failing to derive. | ADOPT (P-04) | S-161 defines the sign as part of the literal, but lexical note 4 attached it to operand position, leaving the count slot undecided. Naming the position keeps one numeric-literal grammar instead of adding a second. |
+| D-087 | The `waiting` phrase is optional in every statement of the retry policy, and no wait occurs outside the gaps between attempts. | ADOPT (P-05) | S-701 already permitted omission while S-567 and S-694 wrote the phrase as if mandatory. One wording in all three rules removes the inconsistency without a new wait mechanism. |
+| D-088 | The explicit `NEWLINE` after the attempted action and its optional `Retry` clause is removed from `tryStmt`, and `check_grammar.ps1` gains a structural check for any production that consumes a line boundary twice. | ADOPT (P-01) | `actionStmt` and `retryClause` each end with `NEWLINE`, so the extra one demanded an empty line — a requirement S-147 makes meaningless. The check keeps the defect from returning. |
+
+## Stage 8 — Verification performed (closure patch)
 
 | Check | Method | Result |
 |---|---|---|
-| Rule identifier continuity | script over both documents | S-01 … S-691, no gaps, no duplicates |
-| Forward references | script over `S-nnn` mentions | every mention ≤ 691 and resolvable |
+| Rule identifier continuity | script over both documents | S-01 … S-706, no gaps, no duplicates |
+| Forward references | script over `S-nnn` mentions | every mention ≤ 706 and resolvable |
 | Grammar fences | manual review of `Natura_Formal_Grammar.md` | balanced |
-| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry |
+| Line-boundary consumption | `tools/check_grammar.ps1` check [9] | no production consumes `NEWLINE` twice; verified non-vacuous against two reintroduced defects |
+| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
 | Examples | reviewed against canonical forms | consistent with the reference |
+
+## Stage 9 — 0.5.1 normative consistency closure
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-089 | `attemptExpr` names only `the attempt`. `the result of the task` and `the error of the task` carry no attempt meaning; they match the general property access `the ⟨NAME⟩ of postfix` and must resolve as such. | ADOPT (P-02) | The production generated four forms while only two had a rule. Narrowing the production removes the unsupported meaning without inventing an error surface or a task-result expression; a task's result is bound with the handle form and its error is reached through a failure branch. |
+| D-090 | The grammar gains `nameRef = ⟨article⟩? ⟨NAME⟩` and `genericRef = ⟨article⟩? ⟨NAME⟩`, used in mutation targets, notification recipients, payload names, change-trigger subjects, `has`/`have`, `named`, the clock directive and `advance`. `varDecl` accepts `are`; `keyMember` accepts the member type. | ADOPT (P-05, P-08) | The rules and every example already wrote `the ⟨name⟩` in these positions, and §7 already fixed the reading (a leading `the` is the article, S-155). The productions make the accepted language match the rules instead of widening name matching. `are` is a purely morphological form of the same declaration; the identity key's type was stateable in the reference but not in the grammar. |
+| D-091 | Branch-local binding visibility is stated, not merely derivable: one conditional is one control block, a `Store` in a branch is visible from its line to the enclosing control block's end marker, and it is never assumed initialised where its branch did not run. | ADOPT (P-03) | Q-043 recorded that tests could only depend on a derivation. Stating it adds no scope kind, changes no resolution order and changes no accepted program (S-691), and it makes the diagnostic precise: `UninitializedRead`, not `UnresolvedReference`. |
+| D-092 | A statement result handle belongs to every statement whose rule defines a result — invocations, queries, and collection actions that produce a new collection — and is bound by the immediately following `Store the result as ⟨name⟩`. | ADOPT (P-08) | S-428 gave queries a result and S-429 required binding it, while S-300 attached the handle to invocations only. Extending S-300 to the statements that already produce results is the smallest unification; it adds no new form. |
+| D-093 | The unnamed-rule surface is not part of 0.5.1. S-478 now states that a condition sentence without a `Rule:` header is `UnclassifiableStatement`, and example 05 was rewritten to a named rule. | ADOPT (P-04) | No production ever existed for the sentence, and neither its meaning nor its canonical name was defined. Declining to accept it (S-690) is smaller and safer than inventing a rule-body form; Q-045 records the deferred design. |
+| D-094 | `check_grammar.ps1` models optional tokens and optional groups, adds check [10] (every statement form ends exactly one logical line), reports syntax it does not model, and ships with `tools/test_grammar_checker.ps1`. | ADOPT (P-07) | The previous check tokenized groups flatly and ignored optionality, so it could neither be trusted on a new construct nor demonstrate that it still caught the P-01 defect. The regression script proves both directions on temporary copies and never edits the tracked grammar. |
+
+## Stage 10 — 0.5.1 final acceptance repair
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-095 | An example attributes its effects to the declaration that performs them. 01's transitions moved into a task that declares `State modification`; 03's task declares it. Module-level effect attribution is not invented; it stays Q-046. | ADOPT | S-583 binds an effect block to a declaration, so a top-level transition has nowhere to declare it. Moving the statements is smaller than designing a module-level effect system, and the question stays recorded. |
+| D-096 | Advancing a declared clock is not a capability. S-511 states that S-585's operation words name no operation for it, so no entry can state it and none is required; a clock read still needs `Time` where S-509 requires it. | ADOPT | The alternative was to add an operation word, which widens a closed registry for a statement that modifies no shared resource and touches only a declared clock (S-510, S-512). |
+| D-097 | S-297's separator sentence is corrected to match S-296 and both of its examples: a separator may precede a named parameter but never becomes part of it. | ADOPT | The sentence contradicted the examples it introduced and the binding algorithm of S-298. The correction changes no accepted program. |
+| D-098 | A `State modification` entry is written `Write to the program state.` The canonical reference and four examples used `Modify`, which no production accepts. S-585 now states that an operation is always one of its listed words, and the closed list is not widened. | ADOPT | The grammar is normative for syntax (S-672), so the undocumented word is the defect. Correcting the surface keeps the effect registry closed and adds no capability. |
+| D-099 | Q-049 is withdrawn as an error in the earlier audit. S-602 already permits a branch write through a declared `Shared` container, and S-603 names `Increase the counter by 1.` on a `Shared` value as one linearizable operation. | ADOPT | The rule text was read too narrowly. Recording the correction is required by S-691: a claim in a report must not contradict the specification. No rule changed and no permission widened. |
+| D-100 | A creation produces a result handle. S-300 now names creation (S-245) alongside query and collection action, and states that a transition, fact, deletion, mutation, effect action, directive or control construct has no handle at all. | S-245 already said a creation returns a reference, so the enumeration in S-300 was incomplete. Naming the statements that have no handle removes the room for an implicit 	he result after one of them. No existing program changes meaning. |
+## Stage 11 — Verification performed
+
+
+| Check | Method | Result |
+|---|---|---|
+| Rule identifier continuity | script over both documents | S-01 … S-707, no gaps, no duplicates |
+| Forward references | script over `S-nnn` mentions | every mention ≤ 707 and resolvable |
+| Grammar fences | manual review of `Natura_Formal_Grammar.md` | balanced |
+| Line-boundary consumption | `tools/check_grammar.ps1` checks [9] and [10] | no production consumes `NEWLINE` twice; every statement form ends exactly one line |
+| Checker regression | `tools/test_grammar_checker.ps1` | 7 cases: 4 defects detected, 3 optional-construct controls clean |
+| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
+| Examples | line-by-line audit, `reports/Example_Grammar_Conformance_Audit.md` | 9 examples; 311 attributable lines, all derivable; Q-036, Q-046 and Q-047 no longer bind any line |
 
 
