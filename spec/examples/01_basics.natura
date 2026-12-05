@@ -1,0 +1,37 @@
+# Natura 0.5 — Example 1: declarations, entities, facts, transitions
+# Demonstrates: type declaration, entity declaration, typed and constrained members,
+# mutable vs immutable properties, fact statements, transitions, constants.
+
+A Student is a person with:
+    a name, which is Text
+    an age, which is an Integer, in years
+    a score between 0 and 100, which may change
+    an enrollment status, which is Text, which may change
+
+A Class is a group with:
+    a teacher, which is Text
+    some students, which are many Student
+
+A Graduate is a Student with:
+    a graduation year, which is an Integer
+
+Tom is a Student.
+Ada is a Student.
+Tom's age is 18 years.
+Tom's score is 95.
+Set Tom's enrollment status to "active".
+
+Ada's age is 20 years.
+Ada's score is 58.
+Ada's enrollment status becomes "probation".
+
+Tom's score becomes 97.
+
+The passing score is a constant 60.
+
+The failing score is the passing score minus 1.
+
+# The two statements below are deliberately paired: the first is an equality assertion,
+# the second is a state change. Only the second mutates anything.
+Tom's score is 97.
+Tom's score becomes 97.

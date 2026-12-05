@@ -1,0 +1,81 @@
+# Natura 0.5 — Example 8: one small program using most of the language
+# A student-registration program: types, entities, tasks, rules, events, effects,
+# error handling, collections, queries, and a transaction.
+
+Module: Registration
+
+Uses: Reports, Files
+
+A Score is an Integer between 0 and 100.
+
+A Student is a person with:
+    a name, which is Text
+    a student number, which is Text, which is the identity key
+    a score, which is a Score, which may change
+    an enrollment status, which is Text, which may change
+
+The student records are [].
+
+The passing score is a constant 60.
+
+Rule: Valid registration
+
+Every student in the student records must have a score between 0 and 100.
+
+Every student in the student records must have a unique student number.
+
+Evaluate before commit.
+
+Rule: Consistent passing status
+
+Every student in the student records whose score is at least the passing score must have an
+enrollment status equal to "active".
+
+Evaluate on change.
+
+Task: Register a student
+
+The input includes:
+    a name, which is Text
+    a student number, which is Text
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to create a new Student named the new student with name: the name and student number: the student number and score: 0 and enrollment status: "new".
+
+If the attempt fails
+    Return an error explaining the problem.
+Otherwise
+    Store the result of the attempt as the new student.
+The condition ends.
+
+Begin a transaction
+    Add the new student to the student records.
+The transaction ends.
+
+The attempt ends.
+
+The result is the new student.
+
+Task: Report the class
+
+Effects:
+    File access:
+        Create files in the reports folder.
+
+Find all student whose enrollment status is equal to "active".
+Store the result as the active students.
+
+The report title is "Active students".
+
+Run the task Generate a report from Reports with the report title and scores: [the count of the active students].
+
+Store the result as the report average.
+
+Event: Registration completed
+
+Whenever a student is added
+
+Send a notification to the registrar with "A student was registered".

@@ -1,0 +1,64 @@
+# Natura 0.5 — Example 6: effects, errors, transactions, time, concurrency
+# Demonstrates: effect declaration and narrowing, try/attempt recovery, error narrowing,
+# transaction with before-commit validation, logical clock, scheduled event,
+# shared state, parallel region and channel.
+
+Task: Generate a report
+
+The input includes:
+    a title, which is Text
+    scores, which is a collection of Integers
+
+Effects:
+    File access:
+        Read files from the reports folder.
+        Create files in the reports folder.
+    Notifications:
+        Send a notification to the report owner.
+
+Try to calculate the average of the scores.
+
+If the attempt fails
+    Send a notification to the report owner with "The report could not be generated".
+    Return an error explaining the problem.
+Otherwise
+    Store the result of the attempt as the report average.
+The condition ends.
+
+Run the task Create a file from Files with "reports" and the title.
+Store the result as the report file.
+
+Run the task Write to a file from Files with the report file and the report average.
+
+Run the task Close a file from Files with the report file.
+
+The attempt ends.
+
+Task: Transfer a score
+
+The input includes:
+    a student, which is a Student
+    a new score, which is an Integer
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Begin a transaction
+    Set the student's score to the new score.
+The transaction ends.
+
+# Time: every schedule names a zone; the logical clock makes tests exact (S-503, S-511, S-515).
+Event: Morning report
+
+Every day at 09:00 in the Europe/Berlin zone
+
+Run the task Generate a report with "Daily report" and scores: [1, 2, 3].
+
+The test clock is a logical clock.
+
+Task: Simulate a morning
+
+Use the clock the test clock.
+
+Advance the test clock by 1 day.
