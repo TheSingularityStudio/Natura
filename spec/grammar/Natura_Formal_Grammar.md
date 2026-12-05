@@ -19,18 +19,30 @@
   expands to one or more `⟨item⟩` lines, each begun on its own logical line at an indentation deeper than the
   opening line.
 - `NEWLINE` is a logical-line boundary (S-141). It is significant only where the grammar shows it.
+- `⟦CONT⟧` is **not used by any production in this grammar**. Continuation is decided at the logical-line level
+  by S-142 and S-145, not per production: a line continues when its accumulated tokens cannot yet form a complete
+  statement, when it ends with an unclosed `(` `[` `{`, a trailing `,`, a `:` that opens a description block, a
+  trailing binary operator, or when the next line begins with a continuation opener (S-146). The annotation
+  exists for a future production whose continuation cannot be expressed that way. `tools/check_grammar.ps1`
+  reports any production that carries it, and fails if one both carries it and ends in `NEWLINE`, which would
+  contradict S-144.
 - `zoneName` is an IANA time zone identifier (S-504); it is a single token, not a `⟨NAME⟩`.
 
-**Status of this grammar.** What is established here is **structural closure**: every nonterminal a production
-mentions is defined, every production is reachable from `program`, `program` reaches `EOF`, and each of the eight
-S-174 categories has a production. Closure is checked mechanically by `tools/check_grammar.ps1`.
+**Status of this grammar.** Structural closure is established and checked mechanically by
+`tools/check_grammar.ps1`: every nonterminal a production mentions is defined, every production is reachable
+from `program`, `program` reaches `EOF`, and each of the eight S-174 categories has a production.
 
-This grammar does **not** claim to have passed S-673. S-673 requires at most one derivation per token sequence,
-and that property is not established for this revision: type-expression precedence and associativity, the
-continuation (`⟦CONT⟧`) behaviour of S-144, and the collisions tabulated in §7 still require the precedence,
-associativity, and conflict review of the Deterministic Parsing stage. Where a collision is already known, §7
-states the rule that resolves it (the mechanism S-673 requires); where a rule is not yet stated, the item is
-listed in §7 as unclosed work, not silently accepted. **S-673 remains in force unchanged (S-691).**
+The Deterministic Parsing audit adds a second, still partial, layer. `tools/analyze_grammar.ps1` establishes
+mechanically that the grammar has **no left recursion and no unit-production cycle**, and enumerates every
+FIRST-set overlap between alternatives. Each overlap is resolved by exactly one rule in §7.1, keyed by
+production. Operator precedence and associativity are stated for expressions (S-448, S-449, S-450, S-451) and
+for type expressions (§2, §7.2).
+
+This grammar does **not** claim S-673. FIRST-set analysis is necessary but not sufficient for a single
+derivation, and no parser has been built or run. What is established is: no left recursion, no unit cycle, every
+known overlap resolved by a stated rule, and every example still derivable. What is not established: that no
+unseen overlap exists, that the stated rules are sufficient for every token sequence, and that any implementation
+follows them. **S-673 remains in force unchanged (S-691).**
 
 ## 1. Lexical grammar
 
@@ -94,14 +106,19 @@ docComment     = '##' ? any char except NEWLINE ?*     (* attaches to next decla
 ## 2. Types
 
 ```
-typeExpr       = simpleType
+(* A type expression is a union of atom types. The layer exists so that `or`
+   has one reading: it is left-associative and looser than `optional`. Before
+   this layering `typeExpr = typeExpr 'or' typeExpr` was directly left-recursive
+   and `A or B or C` had two derivations (audit item A-01). *)
+typeExpr       = atomType ( 'or' atomType )*                     (* union, S-524; left assoc *)
+               | 'either' atomType 'or' atomType ( 'or' atomType )*
+
+atomType       = simpleType
                | compoundType
                | ( 'a' | 'an' ) ( simpleType | compoundType )   (* S-189, S-329 *)
-               | 'an' 'optional' typeExpr                       (* S-523 *)
-               | 'optional' typeExpr                            (* S-329 element form *)
-               | typeExpr 'or' typeExpr                         (* union, S-524 *)
-               | 'either' typeExpr 'or' typeExpr
-               | '(' typeExpr ')'
+               | 'an' 'optional' atomType                       (* S-523; binds tighter than `or` *)
+               | 'optional' atomType                            (* S-329 element form *)
+               | '(' typeExpr ')'                               (* explicit grouping, S-449 *)
 
 simpleType     = 'Integer' | 'Decimal' | 'Text' | 'Boolean' | 'Quantity'
                | 'Duration' | 'Date' | 'TimeOfDay' | 'Instant' | 'TimeZone' | 'Interval'
@@ -115,10 +132,8 @@ compoundType   = collectionType
                | 'channel' 'carrying' typeExpr                  (* S-605 *)
                | 'logical' 'clock'                              (* S-511 *)
 
-collectionType = ( 'collection' | 'List' | 'Set' | 'lazy collection' | 'infinite collection' )
-                 'of' elementType cardinalityClause? elementConstraint?
-elementType    = 'optional' typeExpr                            (* S-329, S-523 *)
-               | typeExpr
+collectionType = ( 'collection' | 'Set' | 'lazy collection' | 'infinite collection' )
+                 'of' typeExpr cardinalityClause? elementConstraint?   (* `optional T` is an atomType, S-329, S-523 *)
 cardinalityClause = 'containing' ( 'exactly' intLit 'elements'
                                  | 'at least' intLit 'elements'
                                  | 'at most' intLit 'elements'
@@ -127,13 +142,15 @@ cardinalityClause = 'containing' ( 'exactly' intLit 'elements'
 elementConstraint = ( 'between' bound 'and' bound | 'which is' constraint )
 constraint     = 'positive' | 'non-negative' | 'non-empty' | 'between' bound 'and' bound
                | 'at least' bound | 'at most' bound | 'matching' textLit
-bound          = expr
+bound          = addExpr                                        (* S-451: a logical `and` in a bound needs parentheses *)
 ```
 
-The article is carried once, by `typeExpr`; `simpleType` and `compoundType` are article-free so that
+The article is carried once, by `atomType`; `simpleType` and `compoundType` are article-free so that
 `an Integer`, `a Text`, `a shared Integer`, `a collection of Integers` and `an optional Integer` each have one
-derivation. Type-expression precedence and associativity are deliberately left as they were; that repair is a
-later stage.
+derivation. **Type-expression precedence** (S-449, S-524): `optional` binds tighter than `or`; `or` is
+left-associative, so `A or B or C` is `(A or B) or C`; `either` is a prefix spelling of the same union and does
+not nest, so `either A or B or C` is the union `{A, B, C}`; a parenthesised type expression overrides. A union
+target must be parenthesised where a surrounding production could read the `or` differently (§7).
 
 ## 3. Declarations
 
@@ -519,13 +536,13 @@ cmpOp       = 'is' 'equal' 'to' | 'is' 'not' 'equal' 'to'
             | 'is' 'greater' 'than' | 'is' 'less' 'than'
             | 'is' 'at' 'least' | 'is' 'at' 'most'
             | 'is' 'the' 'same' 'as' | 'is' 'not' 'the' 'same' 'as'
-            | 'is' 'a' typeExpr
+            | 'is' 'a' atomType                                     (* kind test, S-237; no union *)
             | 'is' ( 'present' | 'missing' | 'nothing' )
             | 'is' ruleStatusLit                                    (* S-471, S-472 *)
 addExpr     = mulExpr ( ( 'plus' | 'minus' | 'followed' 'by' | '+' | '-' ) mulExpr )*
 mulExpr     = unaryExpr ( ( 'multiplied' 'by' | 'divided' 'by' | '*' | '/' ) unaryExpr )*
 unaryExpr   = ( '-' | 'negative' ) unaryExpr | postfix
-postfix     = primary ( ',' 'or' 'nothing' | 'converted' 'to' typeExpr )*
+postfix     = primary ( ',' 'or' 'nothing' | 'converted' 'to' atomType )*   (* conversion target is an atom, S-530 *)
 primary     = literal
             | ⟨NAME⟩
             | ⟨NAME⟩ '''s' ⟨NAME⟩
@@ -695,6 +712,59 @@ mechanism S-673 requires; they are not evidence that the property already holds.
 No other rule exists. A line for which two rules above both apply is a defect in this table, not a licence to
 guess (S-674).
 
+### 7.1 FIRST-overlap resolutions
+
+`tools/analyze_grammar.ps1` computes FIRST sets for every alternative and reports every pair that shares a first
+token. Those pairs are not defects by themselves: each is resolved by exactly one rule below, applied before a
+parse is committed. The table is keyed by production and is derived from the analyzer's output, so a new
+overlap that no rule covers is visible as a missing row.
+
+| Production | Shared first tokens | Resolution | Lookahead |
+|---|---|---|---|
+| `cmpOp` | `is` (all 11 alternatives) | The operator is the longest listed spelling: after `is`, compare `not equal to` / `not the same as` before `equal to` / `the same as`; `at least`/`at most` before `a`; `present`/`missing`/`nothing` and a rule status are single words. No two listed spellings share a prefix that is itself a complete spelling. | 1–4 |
+| `aggregateExpr` | `the` (9 alternatives) | The longer production wins (expression note 6): `the count of`, `the first … of`, `the elements of … from position` are matched before the shorter `the ⟨NAME⟩ of postfix`. A name that spells an aggregate head is referenced without the article. | 2–3 |
+| `varDecl` | `the` (6 alternatives) | `The ⟨NAME⟩ is X` is one declaration. `, initially` makes it the typed form with an initial value; otherwise X is a type when it names a declared or built-in type and a value when it does not (S-220, S-221). `are` replaces `is` in the same shapes. | 2–3 |
+| `cmpExpr` | `addExpr` (4 alternatives) | Parse one `addExpr`. If the next token is not `is`, the comparison is the operand itself. If it is `is`, one `cmpOp`/membership/between continuation is taken. Non-associative: a second comparison operator is `ChainedComparison` (S-442). | 1 |
+| `collectionExpr` | `the` (6 alternatives) | Longer production wins: `the union of`, `the elements common to`, `the elements of … that are not in`, `the range from`, `the distinct elements of` before `the ⟨NAME⟩ of postfix`. | 2–4 |
+| `timeExpr` | `the` (3 alternatives) | The word after `the` decides: `current` → instant; `date` → zoned date; `time` → zoned time. A declared name with one of those spellings is referenced without the article (note 6). | 2 |
+| `param` | `a`/`an` (3 alternatives) | Named iff `, which is` or `in ⟨unit⟩` follows the name-like prefix; otherwise the words are an anonymous `typeExpr`. `a nickname, which is Text` is named; `a collection of Integers` is anonymous. | 2–3 |
+| `unitWord` | `degrees` (3 alternatives) | Longest match: `degrees celsius` and `degrees fahrenheit` before bare `degrees` (S-179). | 2 |
+| `queryExpr` | `the` (3 alternatives) | The word after `the ⟨NAME⟩` decides: `that`/`which`/`who` → filtered collection; `whose` → property condition; `of each of` → element map; otherwise `the ⟨NAME⟩ of postfix` (note 6). | 2 |
+| `primary` | `NAME`; `the` (2 pairs) | `⟨NAME⟩ '''s ⟨NAME⟩` is taken when the longest name is followed by `'s`; otherwise the bare name (S-154). `the ⟨NAME⟩ of postfix` is taken when `of` follows; otherwise `the ⟨NAME⟩` (note 6). | 1–2 |
+| `changeTrigger` | `whenever` | After `whenever ⟨subject⟩`: `'s` begins a property change; otherwise the verb `changes`/`change`/`becomes` follows directly. | 2 |
+| `binding` | `store` | `store all …` is the filtering form; a name beginning with `all` is referenced without it (S-339). | 2 |
+| `replaceTarget` | `the` | `the first ⟨NAME⟩` and `the element at position` are matched before the general `target`. | 2 |
+| `ifStmt` | `if` | `if the attempt fails` / `if the attempt was cancelled` is the attempt-test alternative; every other `if` takes an ordinary condition (§7, S-309). | 3 |
+| `creation` | `create` | `create a new ⟨Type⟩` and `create a collection containing` differ at the second word. | 2 |
+| `relationshipMember` | `a` | `which is` marks a singular relationship; `which are` marks a plural one. | 3 |
+| `quantifiedCondition` | `every`, `no` | `every ⟨NAME⟩ in ⟨C⟩ must` is the collection form; `every ⟨Type⟩ must` is the type form. The presence of `in` after the subject decides (S-459). | 2–3 |
+| `paramSection` | `the` | `the input is` and `the input includes:` differ at the third word. | 3 |
+| `mutation` | `remove` | `remove every ⟨NAME⟩ in …` is the filtered form; `remove ⟨value⟩ from …` is the element form. | 2 |
+| `iterationStmt` | `repeat` | `repeat until` is conditional; `repeat ⟨count⟩ times` is fixed. After `repeat`, `until` can never begin an expression, so the choice is decided by one token. `in parallel` after the collection is a modifier only when at least one token has been consumed as the collection expression; otherwise `parallel` is the collection's name (`For each x in parallel`). | 1–2 |
+| `atomType` | `an` | `an optional ⟨type⟩` and `an ⟨simpleType\|compoundType⟩` differ at the second word. | 2 |
+| `hex` | `0`–`9`, `a`–`f` | Not a language production: the analyzer reads `'0'..'9'` as two terminals. Recorded as a tool false positive, not a grammar defect. | — |
+
+A production not listed here has no FIRST overlap that the analyzer found. If a future production is added, a
+new row must be added with it: an unlisted overlap is a defect in this table (S-674), and
+`tools/analyze_grammar.ps1` prints every overlap so the omission is visible.
+
+### 7.2 Type expressions
+
+Type expressions are parsed by precedence, not by FIRST-set guessing. `optional` binds tighter than `or`; `or`
+is left-associative; `either A or B` is the same union as `A or B` and does not nest; parentheses override
+(S-449, S-524). A union in a position that also accepts the logical `or` — the target of `is a` and of
+`converted to` — must be parenthesised, because both productions otherwise consume the same `or` token:
+
+| Reading of `x is a A or B` | How it is obtained |
+|---|---|
+| `(x is a A) or B` | the only reading: `cmpOp` takes one `atomType`, so `A` ends the kind test and `or` is logical |
+| `x is a (A or B)` | written `x is a (A or B)`; the parentheses are required |
+| the same for `x converted to A or B` | `(x converted to A) or B`; a union target is written `converted to (A or B)` |
+
+`atomType` is the layer in §2; `optional` and the article sit inside it, so `an optional A or B` is
+`(an optional A) or B`. This is the one place where the layering changes which of two previously competing
+readings is chosen, and it is recorded as R-39 (S-680).
+
 **Rejections.** The parser rejects with the listed code:
 
 | Situation | Code |
@@ -720,15 +790,15 @@ errors can be reported (S-580).
 **Tier boundary.** Text that matches no production and no variant is rejected. It is never passed to a model for
 interpretation inside the compiler (S-671, S-679).
 
-**Recorded, not repaired here.** This revision closes the grammar's structure: every nonterminal it mentions is
-defined, the entry chain reaches `EOF`, the eight statement categories have productions, and the two clauses of
-S-692 are confined to their owners (`Use` was withdrawn in 0.5.1, S-695). It deliberately does **not** repair the
-items listed as later-stage work in the specification's own audit, it does not remove the tier-2 forms that the
-canonical grammar still contains
-(`set`, `increase`/`decrease`, `either … or`, `List`, `the ⟨property⟩ of ⟨name⟩`, the operator symbols,
-`run ⟨name⟩`, `, whose …`, and `find any`), and it does not claim S-673. Both groups, together with every
-specification surface that cannot be derived, are enumerated and traced in
-`../reports/Grammar_Closure_Report.md`; none is silently changed.
+**Tier-1 residual.** The canonical grammar still also derives some surfaces that the variant registry would
+otherwise rewrite: `set`, `increase`/`decrease`, `the ⟨property⟩ of ⟨name⟩`, the operator symbols `+ - * /`,
+`run ⟨name⟩`, `, whose …` and `find any`. `List` was removed from `collectionType` by the Deterministic Parsing
+audit (R-40): it is a pure registry spelling (V-011) and its tier-1 production competed with `collection` for the
+same tokens. `either … or` is retained because S-524 names it, but it is now a flat prefix of the union layer
+(§7.2) and no longer nests, so it cannot produce two trees. The remaining surfaces are **unambiguous at their
+position** — no FIRST overlap and no precedence conflict — so they cannot produce two parses; they only blur
+which tier owns the form. Removing them is a tier-boundary decision, not a determinism fix, and is recorded as a
+residual in `../reports/Deterministic_Parsing_Audit_Report.md` rather than done here.
 
 
 

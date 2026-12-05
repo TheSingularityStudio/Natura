@@ -2600,6 +2600,105 @@ The result is the name of the new student.
 **Expect:** `accept`; S-245 says a creation returns a reference to the new entity, so the creation produces a
 result handle that the next `Store the result as ⟨name⟩` binds (S-300, R-37). A statement with no result — a
 transition, mutation, deletion, effect action, directive or control construct — has no such handle.
+## Part XXVIII — Deterministic parsing (S-708, S-709, S-710, S-711)
+
+These tests pin the readings the audit chose. They are normative expectations: no parser exists, so none was run.
+
+### T-209 — a type union is left-associative and flat · S-524, S-708 · valid
+```natura
+Task: Accept a union
+
+The input includes:
+    a value, which is an Integer or a Text or a Boolean
+
+The result is 1.
+```
+**Expect:** `accept`; `Integer or Text or Boolean` is the union `{Integer, Text, Boolean}` with the reading
+`(Integer or Text) or Boolean` (S-524, S-708). Because union members are a set (S-524), the shape of the tree does
+not change the type, which is why the left-associative reading is safe to state.
+
+### T-210 — `optional` binds tighter than `or` · S-523, S-708 · valid
+```natura
+Task: Accept an optional union
+
+The input includes:
+    a value, which is an optional Integer or a Text
+
+The result is 1.
+```
+**Expect:** `accept`; the type is `(optional Integer) or Text`, not `optional (Integer or Text)` (S-708). The
+second reading would make `value` present-or-nothing with a union behind the optional; the first makes it either
+an optional `Integer` or a `Text`.
+
+### T-211 — a kind test takes one atom, so `or` after it is logical · S-237, S-708 · valid
+```natura
+Task: Test the kind
+
+The input includes:
+    a value, which is an Integer or a Text
+    a flag, which is a Boolean
+
+If the value is an Integer or the flag is true
+    Store 1 as the matched.
+The condition ends.
+
+The result is 1.
+```
+**Expect:** `accept`; the condition is `(the value is an Integer) or (the flag is true)`. `cmpOp`'s `is a`
+alternative takes one `atomType` (S-708), so the `or` cannot be read as part of the type.
+
+### T-212 — a union kind test needs parentheses · S-237, S-449, S-708 · valid
+```natura
+Task: Test a union kind
+
+The input includes:
+    a value, which is an Integer or a Text
+
+If the value is a (Integer or Text)
+    Store 1 as the matched.
+The condition ends.
+
+The result is 1.
+```
+**Expect:** `accept`; the parentheses make the kind test apply to the whole union (S-449, S-708). Without them the
+`or` is logical, as T-211 shows.
+
+### T-213 — a conversion target is one atom · S-530, S-708 · valid
+```natura
+The raw is "42".
+
+Task: Convert or default
+
+The value is the raw converted to Integer or 0.
+
+The result is the value.
+```
+**Expect:** `accept`; the expression is `(the raw converted to Integer) or 0`. A union target would be written
+`converted to (Integer or Text)` (S-708).
+
+### T-214 — a bound may not contain a logical `and` without parentheses · S-451, S-708 · invalid
+```natura
+A Score is an Integer between 1 and 2 and 3.
+```
+**Expect:** `reject : UnclassifiableStatement` — `bound` is an `addExpr`, so `between 1 and 2` is the constraint
+and the trailing `and 3` has no production (S-451 requires parentheses for a logical `and` inside a bound, and
+S-708 keeps the bound unambiguous).
+
+### T-215 — a trailing operator continues the line · S-142, S-144, S-710 · valid
+```natura
+The price is 10.
+The tax is 2.
+
+The total is the price plus
+    the tax.
+
+Task: Report
+
+The result is the total.
+```
+**Expect:** `accept`; a line ending in a binary operator cannot terminate, so it continues (S-145, S-710). No
+production carries `⟦CONT⟧`, and the boundary rule alone decides this case (S-144).
+
 ---
 
 ## 93. Equivalence tests (S-677)
@@ -2619,6 +2718,20 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | T-V013 | `The all is the a union the b.` | `The all is the union of the a and the b.` | V-013 |
 | T-V017 | `The total is 1 + 2 * 3.` | `The total is 1 plus 2 multiplied by 3.` | V-017 |
 | T-V019 | `Tom is 18 years old.` | `Tom's age is 18 years.` | V-019 |
+| T-V002 | `5 is not in the scores.` | `not (5 is in the scores).` | V-002 |
+| T-V004 | `Decrease the retry count by 1.` | `the retry count becomes the retry count minus 1.` | V-004 |
+| T-V010 | `a collection of nullable Text` | `a collection of optional Text` | V-010 |
+| T-V012 | `either Integer or Text` | `an Integer or a Text` | V-012 |
+| T-V014 | `the a students intersect the b students` | `the elements common to the a students and the b students` | V-014 |
+| T-V015 | `the a students without the b students` | `the elements of the a students that are not in the b students` | V-015 |
+| T-V016 | `Otherwise if the score is at least 60` | `Otherwise, if the score is at least 60` | V-016 |
+| T-V018 | `Tom is a Student, whose score is 95.` | `Tom is a Student.` + `Tom's score is 95.` | V-018 |
+| T-V020 | `Entity: Tom` + `Tom is a Student.` | `Tom is a Student.` | V-020 |
+| T-V021 | `If the score is at least 60, Store "passing" as the grade.` | `If the score is at least 60` + `Store "passing" as the grade.` + `The condition ends.` | V-021 |
+| T-V022 | `a nickname, which is Text, which may be omitted` | unchanged (both clauses are canonical) | V-022 |
+| T-V023 | `the number of the scores` | `the count of the scores` | V-023 |
+| T-V024 | `the sum of the scores` | `the total of the scores` | V-024 |
+| T-V025 | `the scores's first element` | `the first 1 of the scores` | V-025 |
 
 ## 94. Determinism tests (S-678)
 
@@ -2672,6 +2785,7 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XXV — Semantic patch 0.5.1 | S-489, S-567, S-568, S-692 … S-702 | T-130 … T-161 | covered |
 | XXVI — Semantic and grammar closure patch 0.5.1 | S-147, S-309, S-311, S-452, S-511, S-530, S-561, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706 | T-162 … T-185 | covered |
 | XXVII — Normative consistency and acceptance repair 0.5.1 | S-155, S-207, S-220, S-236, S-245, S-296, S-297, S-300, S-428, S-429, S-459, S-478, S-480, S-484, S-511, S-544, S-583, S-584, S-585, S-602, S-603, S-707 | T-186 … T-208 | covered |
+| XXVIII — Deterministic parsing 0.5.1 | S-144, S-237, S-449, S-451, S-523, S-524, S-530, S-708, S-709, S-710, S-711 | T-209 … T-215 | covered |
 
 **Untested and therefore blocking for a 1.0 release** (recorded per S-676): S-613 … S-623 in full
 (no allocator-level observable exists yet), S-638 … S-650 (library surface is specified but not enumerated),

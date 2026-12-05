@@ -17,7 +17,9 @@
 #      Optional tokens and optional parenthesised groups are modelled, so an
 #      optional line break is not mistaken for a required one;
 #  10. every statement form (transition, binding, fact, query, action, directive,
-#      control) necessarily ends exactly one logical line (S-141, S-147).
+#      control) necessarily ends exactly one logical line (S-141, S-147);
+#  11. no production both carries ⟦CONT⟧ and ends in NEWLINE: the annotation says
+#      a production cannot terminate, a trailing NEWLINE says it does (S-144, S-710).
 #
 # Modelled EBNF subset: identifier tokens, `?`/`*`/`+` on a token or a
 # parenthesised group, `( )` grouping, `|` alternatives, comments, and prose
@@ -444,6 +446,26 @@ foreach ($form in $lineForms) {
 }
 Write-Host "[10] Statement line-termination problems: $($lineProblems.Count)"
 foreach ($p in $lineProblems) {
+    Write-Host "    - $p"
+    $failures++
+}
+
+# 11. continuation annotation consistency (S-144, S-710)
+# No production carries ⟦CONT⟧ in 0.5.1 because continuation is decided at the
+# logical-line boundary. A production that carries it must not also end in
+# NEWLINE, which would say both "cannot terminate" and "ends a line".
+$contAnnotated = @()
+$contProblems = @()
+foreach ($name in $productions.Keys) {
+    $raw = $productions[$name] -join "`n"
+    if ($raw -match [string][char]0x27E6) {
+        $contAnnotated += $name
+        if ($endsWithNewline[$name]) { $contProblems += "$name is annotated ⟦CONT⟧ but its alternatives end in NEWLINE" }
+    }
+}
+Write-Host "[11] Continuation annotations: $($contAnnotated.Count) production(s); contradictions: $($contProblems.Count)"
+foreach ($c in $contAnnotated) { Write-Host "    - annotated: $c" }
+foreach ($p in $contProblems) {
     Write-Host "    - $p"
     $failures++
 }

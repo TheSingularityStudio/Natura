@@ -172,10 +172,15 @@ possible parses (terminate, continue), the statement boundary is a deterministic
 the token sequence. An implementation must not apply a different heuristic, a length limit, or
 a lookahead budget that changes the result.
 
-**S-144 — Declared continuation.** Every grammar production that cannot terminate at a
-newline declares that fact in the formal grammar with the annotation `⟦CONT⟧`. A production
-without the annotation may always be terminated. Implementers derive continuation behaviour
-from the grammar and do not maintain a separate keyword list.
+**S-144 — Declared continuation.** A production that cannot terminate at a newline may declare that fact with
+the annotation `⟦CONT⟧`; a production without the annotation may always be terminated. In 0.5.1 **no production
+carries the annotation**, because continuation is decided at the logical-line level by S-142 and S-145 and is
+never a per-production decision: the conditions that force a continuation are all visible at the line boundary
+(an unclosed bracket, a trailing `,`, a trailing `:`, a trailing binary operator, or a continuation opener on the
+next line), and each of them already makes termination grammatically impossible. The annotation therefore says
+nothing extra while no production needs it. It remains available for a future production whose continuation
+cannot be expressed that way. Implementers derive continuation behaviour from S-142, S-145 and S-146, and do not
+maintain a separate keyword list.
 
 **S-145 — Description blocks and structural continuation.** A logical line ending in `:` opens a
 *description block*: every following physical line whose first character is indented deeper than the opening
@@ -1921,7 +1926,8 @@ mandatory by style, and the formatter inserts none.
 | 9 | conditional expression (`… if …, otherwise …`) | right |
 
 **S-449 — Parentheses override.** `( ⟨expression⟩ )` groups explicitly at any level and is the sanctioned
-way to resolve any doubt. A formatter must not remove parentheses.
+way to resolve any doubt. A formatter must not remove parentheses. The same rule governs parentheses inside a
+type expression (S-524, S-708).
 
 **S-450 — Non-associative comparison.** Because level 6 is non-associative, `a is less than b is less
 than c` is a syntax error, not a left-folded expression (S-442).
@@ -2323,6 +2329,12 @@ before use: reading a `T` from an `optional T` requires presence handling (`if t
 **S-524 — Union type.** `a T or a U` (and `either T or U`) is a union of named types. A union value is
 tested with `is a T` or `Match`. A union must have at least two distinct members; a union containing an
 optional is flattened; duplicate members are removed and reported as `RedundantUnionMember`.
+
+Type expressions are read by precedence, not by guessing (S-449, S-708): `optional` binds tighter than `or`, and
+`or` is left-associative, so `A or B or C` is `(A or B) or C` and `optional A or B` is `(optional A) or B`.
+`either A or B` is the same union as `A or B` and does not nest; a parenthesised type expression overrides. In a
+position that also accepts the logical `or` — the target of `is a` and of `converted to` — a union must be
+parenthesised, because the unparenthesised `or` is the logical operator there (S-708, S-709).
 
 **S-525 — Type declaration.** A named type is declared with the `with:` form (S-196) and is nominal
 (S-199). Types may extend one parent (S-200).
@@ -3350,6 +3362,43 @@ control block (S-540); its branches are not scopes of their own:
 
 This rule was added by the 0.5.1 consistency closure (S-680; revision entry R-27). It closes Q-043 and changes
 no accepted program (S-691).
+
+## 98. Deterministic parsing
+
+These four rules were added by the Deterministic Parsing audit (S-680; revision entries R-38 … R-41). They fix
+how a token sequence is read; they add no syntax, change no type or effect, and accept no program that was
+previously rejected except where an ambiguity had two readings and one is now chosen (S-691 records each).
+
+**S-708 — Type-expression precedence.** A type expression is a union of atom types and is read by precedence,
+not by trying alternatives. `optional` binds tighter than `or`; `or` is left-associative, so `A or B or C` is
+`(A or B) or C` and `an optional A or B` is `(an optional A) or B`; `either A or B` is the same union as
+`A or B` and does not nest; `( ⟨type⟩ )` overrides (S-449). The target of `is a` and of `converted to` is one
+atom type, so a union there must be parenthesised: `x is a A or B` is `(x is a A) or B`, and `x is a (A or B)`
+is the kind test against the union. Before this rule the grammar was directly left-recursive
+(`typeExpr = … | typeExpr 'or' typeExpr`) and `A or B or C` had two derivations.
+
+**S-709 — Every overlap has a rule.** For every production, each pair of alternatives whose FIRST sets share a
+token is resolved by exactly one rule in the grammar's §7 (the general table) or §7.1 (keyed by production).
+An overlap with no rule is a defect in the table, not a licence to choose a reading (S-674, S-673).
+`tools/analyze_grammar.ps1` prints every such pair, so a missing row is visible; it also proves that the grammar
+has no left recursion and no unit-production cycle. Passing that analysis is necessary but not sufficient for
+S-673: FIRST analysis cannot see every possible ambiguity, and no parser has been run.
+
+**S-710 — Continuation is decided at the line boundary.** Whether a logical line continues is decided by
+S-142, S-145 and S-146 from the tokens at the boundary, not by a per-production annotation. Consequently no
+production carries `⟦CONT⟧` in 0.5.1 (S-144). A trailing unclosed bracket, comma, description colon or binary
+operator, and a following continuation opener, each already make termination grammatically impossible, which is
+the whole of S-142's condition; a production-level marker would state the same fact twice and could disagree
+with it. An implementation must not add a heuristic that continues a line where S-142 would have terminated it,
+or terminate one where S-142 forbids it (S-143).
+
+**S-711 — Variant rewrite termination and idempotence.** The registry (S-193) is applied as one pass over the
+line, first matching entry wins, so a rewrite cannot loop. Idempotence is a separate obligation: canonical text
+must be left unchanged. Therefore no entry's pattern may match text an entry produces, and an entry whose
+canonical form still matches its own pattern is a defect. The guard is explicit where it matters: V-006 rewrites
+`Run ⟨name⟩ with …` and its pattern excludes a `⟨name⟩` beginning with `the task`, so `Run the task ⟨name⟩ with …`
+is left alone. `tools/check_registry.ps1` checks identifier order, uniqueness, and pattern self-match on a fixture
+set.
 
 ---
 

@@ -65,6 +65,9 @@ Unvalidated Text
 ```
 
 - `optional` and `or` express absence and choice; there is no `Null` type and no `Any`.
+- `optional` binds tighter than `or`: `an optional Integer or a Text` is `(optional Integer) or Text` (S-708).
+  A union where a single type is expected — after `is a` or `converted to` — must be parenthesised:
+  `the value is a (Integer or Text)` (S-708).
 - Aliases: `A Score is an Integer between 0 and 100.` (constrained) · `A Title is Text.` (plain).
 
 ## 5. Type declaration

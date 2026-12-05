@@ -79,6 +79,14 @@ $cases = @(
         ExpectExit  = 0
         MustMatch   = '[9] Double line-boundary consumption problems: 0'
         MustNotMatch = 'consumes NEWLINE twice'
+    },
+    @{
+        Name        = 'C8 a production annotated CONT that also ends in NEWLINE'
+        Pattern     = "clockDirective\s+=\s+'use' 'the' 'clock' nameRef '\.'\? NEWLINE"
+        Replacement = "clockDirective       = 'use' 'the' 'clock' nameRef '.'? NEWLINE ⟦CONT⟧"
+        ExpectExit  = 1
+        MustMatch   = '[11] Continuation annotations'
+        MustNotMatch = ''
     }
 )
 

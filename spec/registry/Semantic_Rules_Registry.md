@@ -1,13 +1,13 @@
 # Natura Semantic Rules Registry
 
-**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-707).
+**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-711).
 **Do not edit by hand:** regenerate with `tools/build_registry.ps1` so the index cannot drift from the specification.
 
 | Range | Count | Status |
 |---|---|---|
 | S-01 … S-75 | 75 | **Confirmed** |
 | S-76 … S-137 | 62 | **Recommended and adopted** (0.4 collection semantics) |
-| S-138 … S-707 | 570 | **Recommended and adopted** (0.5) |
+| S-138 … S-711 | 574 | **Recommended and adopted** (0.5) |
 | S-489, S-568, S-695 | 3 | **Withdrawn** (0.5.1) |
 
 ## Status vocabulary
@@ -75,6 +75,10 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | R-35 | Examples 01, 03, 05, 07b; S-583 (reference only) | Examples no longer depend on an unstated rule: 01 and 03 attribute `State modification` to a task, 05 drops a `Raise` whose capability cannot be declared, 07b does not rely on rebinding. | Example-only repair under S-583; no rule text changed and no meaning changed. Q-036, Q-046 and Q-047 stay open. |
 | R-36 | S-585 | States that an entry's operation is always one of the listed words, so a State modification entry reads Write to the program state.; Modify is not an operation word. | The canonical reference and four examples used Modify, which the grammar never accepted. The examples and the reference were corrected rather than the closed operation list widened. Closes an inconsistency between S-585, the grammar, and the canonical reference; no capability changes. |
 | R-37 | S-300 | A creation also produces a result handle, because S-245 already says it returns a reference; the rule now states which statements have no handle at all. | Aligns the rule with S-245 and with the grammar: Store the result as ⟨name⟩ may follow a creation. States explicitly that a transition, fact, deletion, mutation, effect action, directive or control construct has no handle. No existing program changes meaning. |
+| R-38 | S-708 (new); grammar §2 | Type expressions are layered: `optional` binds tighter than `or`; `or` is left-associative; `either` is a flat prefix and does not nest. The previous `typeExpr = ... | typeExpr 'or' typeExpr` was directly left-recursive and gave `A or B or C` two derivations. | Removes the only left recursion in the grammar. The accepted string set is unchanged; one of two readings is chosen and stated. No runtime meaning changes. |
+| R-39 | S-709 (new); grammar §7.1 | Every FIRST-set overlap between alternatives is resolved by exactly one rule keyed by production; an unlisted overlap is a defect. | Makes the resolution table auditable against `tools/analyze_grammar.ps1` output. States no new meaning; it records the rules a parser already needs. |
+| R-40 | Grammar `collectionType` | `List` removed from tier 1: it is a registry spelling (V-011) and its tier-1 production competed with `collection` for the same tokens. | Tier-1 text narrows; the language does not, because V-011 rewrites `a List of T` to `a collection of T`. No accepted program changes meaning. |
+| R-41 | S-710, S-711 (new); S-144; registry §0; V-006 | Continuation is stated to be decided at the line boundary, so no production carries ⟦CONT⟧; the rewriter is one pass, and V-006 excludes `the task` so canonical text is not rewritten again. | Removes a declared-but-unused annotation and closes an idempotence hole (`Run the task X` would otherwise become `Run the task the task X`). No meaning changes. |
 
 ## Part A — 0.4 baseline rules (S-01 … S-137)
 
@@ -218,7 +222,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-136 | Pure Rule Evaluation | Part XIV — Natura 0.4 Collection Semantics |
 | S-137 | Rule Violation Handling | Part XIV — Natura 0.4 Collection Semantics |
 
-## Part B — 0.5 rules (S-138 … S-707)
+## Part B — 0.5 rules (S-138 … S-711)
 
 | ID | Title | Section |
 |---|---|---|
@@ -792,3 +796,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-705 | Diagnostic order for error tests and exhaustiveness. | Part XXIV — Versioning and Compatibility |
 | S-706 | Numeric-literal positions. | Part XXIV — Versioning and Compatibility |
 | S-707 | Branch-local binding visibility. | Part XXIV — Versioning and Compatibility |
+| S-708 | Type-expression precedence. | Part XXIV — Versioning and Compatibility |
+| S-709 | Every overlap has a rule. | Part XXIV — Versioning and Compatibility |
+| S-710 | Continuation is decided at the line boundary. | Part XXIV — Versioning and Compatibility |
+| S-711 | Variant rewrite termination and idempotence. | Part XXIV — Versioning and Compatibility |

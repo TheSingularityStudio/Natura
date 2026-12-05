@@ -175,3 +175,25 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | Examples | line-by-line audit, `reports/Example_Grammar_Conformance_Audit.md` | 9 examples; 311 attributable lines, all derivable; Q-036, Q-046 and Q-047 no longer bind any line |
 
 
+
+## Stage 12 — 0.5.1 deterministic parsing audit
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-101 | Type expressions are layered by precedence: `optional` binds tighter than `or`, `or` is left-associative, `either` is a flat prefix, parentheses override. | ADOPT | The previous `typeExpr = … \| typeExpr 'or' typeExpr` was directly left-recursive, the only left recursion in the grammar, and gave `A or B or C` two derivations. Layering removes it without changing the accepted string set. |
+| D-102 | Every FIRST-set overlap between alternatives must be resolved by exactly one rule in the grammar's §7/§7.1, keyed by production; an unlisted overlap is a defect. | ADOPT | Makes the resolution auditable against `tools/analyze_grammar.ps1`, which prints every overlap. Without a keyed table a new production can silently introduce an overlap. |
+| D-103 | Continuation is decided at the line boundary (S-142, S-145, S-146); no production carries `⟦CONT⟧`. | ADOPT | The annotation appeared in no production, so S-144 described a mechanism the grammar did not use. Stating the line-level rule removes the gap and matches the behaviour the examples already rely on. |
+| D-104 | The variant rewriter is one pass, and V-006 excludes `⟨name⟩` beginning with `the task` so canonical text is not rewritten again. | ADOPT | One pass makes termination trivial; the guard closes an idempotence hole where `Run the task X with …` would become `Run the task the task X with …`. |
+| D-105 | `List` is removed from tier-1 `collectionType`; the remaining tier-2 surfaces stay and are recorded as a residual. | ADOPT | `List` competed with `collection` for the same tokens at the same position, so it was both a tier leak and a redundancy. The others are unambiguous at their position and carry no determinism risk; removing them is a tier-boundary decision, not a determinism fix, and is deferred with the residual recorded. |
+
+## Stage 13 — Verification performed (deterministic parsing audit)
+
+| Check | Method | Result |
+|---|---|---|
+| Left recursion | `tools/analyze_grammar.ps1` | 0 cycles (was 1: `typeExpr -> typeExpr`) |
+| Unit-production cycles | `tools/analyze_grammar.ps1` | 0 cycles (124 single unit productions, indirection only) |
+| FIRST-set overlaps | `tools/analyze_grammar.ps1` | 136 pairs, all keyed to a §7/§7.1 row |
+| Continuation annotation | `check_grammar.ps1` check [11] | 0 annotated productions, 0 contradictions |
+| Variant registry structure | `tools/check_registry.ps1` | 25 entries, 0 problems; 25 of 25 have equivalence tests |
+| Grammar closure | `tools/check_grammar.ps1` | 175 productions, checks [1]–[11] all 0 |
+| Rule numbering | script | S-01 … S-711, no gaps, no duplicates |

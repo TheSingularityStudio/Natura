@@ -19,8 +19,14 @@ unambiguous), AX-3 (a variant and its canonical form compile to identical IR).
    bindings for a placeholder), the rewriter does **not** rewrite and reports `AmbiguousVariant`.
 4. **No meaning.** The rewriter has no semantic model. It does not know types, scopes, or effects, and it cannot
    invent a name, a value, or a declaration.
-5. **Idempotent.** Rewriting canonical text produces that same text.
-6. **Observable in diagnostics.** Diagnostics on rewritten text report the *original* source range, with the
+5. **Idempotent.** Rewriting canonical text produces that same text (S-711). An entry whose pattern matches the
+   text an entry produces is a defect, so each pattern excludes its own output. The one place this needs saying
+   is V-006: its `⟨name⟩` excludes a name beginning with `the task`, so `Run the task ⟨name⟩ with …` is
+   canonical and left alone.
+6. **One pass.** Entries are applied once, in ascending order, first match wins. A rewrite therefore cannot loop
+   (S-711); re-running the registry on its own output would be a second, independent application, and idempotence
+   is the statement that it changes nothing.
+7. **Observable in diagnostics.** Diagnostics on rewritten text report the *original* source range, with the
    canonical form shown as context.
 
 ## 1. Notation
@@ -37,7 +43,7 @@ used consistently on both sides. `⇒` means "rewrite to".
 | V-003 | `Increase ⟨t⟩ by ⟨n⟩.` | `⟨t⟩ becomes ⟨t⟩ plus ⟨n⟩.` | S-262 | T-V003 |
 | V-004 | `Decrease ⟨t⟩ by ⟨n⟩.` | `⟨t⟩ becomes ⟨t⟩ minus ⟨n⟩.` | S-262 | T-V004 |
 | V-005 | `Set ⟨t⟩ to ⟨v⟩.` | `⟨t⟩ becomes ⟨v⟩.` | S-259 | T-V005 |
-| V-006 | `Run ⟨name⟩ with …` | `Run the task ⟨name⟩ with …` | S-294 | T-V006 |
+| V-006 | `Run ⟨name⟩ with …` where `⟨name⟩` does not begin with `the task` | `Run the task ⟨name⟩ with …` | S-294 | T-V006 |
 | V-007 | `Find every ⟨x⟩ whose ⟨p⟩.` | `Find all ⟨x⟩ whose ⟨p⟩.` | S-336 | T-V007 |
 | V-008 | `Find any ⟨x⟩ whose ⟨p⟩.` | `Find the first ⟨x⟩ whose ⟨p⟩.` | S-337 | T-V008 |
 | V-009 | `a ⟨T⟩, which may be nothing` | `an optional ⟨T⟩` | S-523 | T-V009 |
