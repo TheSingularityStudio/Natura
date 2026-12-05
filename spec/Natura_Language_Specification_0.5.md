@@ -108,6 +108,22 @@ meaning, and keeps every confirmed decision D-001 … D-083 (S-684, S-691).
 | P-04 | Retry count lexing | New rule | The count slot is a numeric-literal position, so `-1` lexes as one integer literal and reaches `NegativeRetry` (S-706; R-23). |
 | P-05 | Retry wait is optional everywhere | Amendment | S-567, S-694 and S-701 state the same policy in the same words: no wait unless written, and no wait outside the gaps between attempts (R-24). |
 
+### 0.9 Revision 0.5.1 — normative consistency closure
+
+The consistency closure aligns the grammar with the rules and the examples after the independent review of the
+patch. It is a patch revision (S-682): no statement category is added, no type or concurrency model changes, and
+no existing meaning changes (S-684, S-691). Two entries *narrow* what the grammar accepts; S-672 requires such a
+disagreement to be fixed in the grammar and in the rules together.
+
+| Fix | Change | Kind | Detail |
+|---|---|---|---|
+| P-02 | Attempt expression narrowed | Grammar | `attemptExpr` names only `the attempt`. `the result of the task` and `the error of the task` carry no attempt meaning and are read only as the ordinary property access `the ⟨NAME⟩ of postfix` (S-207); a task's result is bound with `Store the result as ⟨name⟩` and its error is reached through a failure branch (S-300, S-429, R-25). |
+| P-05 | Reference and article grammar | Grammar | `nameRef` and `genericRef` make the article forms the rules already describe derivable in mutation targets, notification recipients, payloads, change-trigger subjects, `has`/`have`, `named`, and the clock forms. `varDecl` accepts the plural subject `are`; `keyMember` accepts the member type before the identity-key phrase (S-155, S-220, S-236, S-480, R-26). |
+| P-03 | Branch-local binding visibility | New rule | S-707 states what S-540 already implies: a `Store` inside one branch of a conditional is a control-block binding, visible from its line to the end marker, and never assumed initialised on another branch. It closes Q-043 without adding a scope kind (R-27). |
+| P-08 | Query result binding | Amendment | S-429 names the binding form for a query statement: the immediately following `Store the result as ⟨name⟩`, the same form S-300 gives an invocation (R-28). |
+| P-04 | Unnamed-rule surface deferred | Amendment | S-478 keeps the concept but states that 0.5.1 has no production for the unnamed sentence form and that a line of that shape is `UnclassifiableStatement`; the grammar is not extended by guesswork (R-29). |
+| P-08 | Identity-key member form | Amendment | S-197 and S-236 state that the identity-key member may carry its type before the key phrase, matching the grammar and the canonical reference (R-30). |
+
 ---
 
 # Part I — Lexical Structure and Basic Syntax
@@ -511,6 +527,7 @@ member forms are:
 | Constrained property | `a ⟨name⟩ between ⟨low⟩ and ⟨high⟩` | a property plus a value constraint |
 | Relationship | `a ⟨name⟩, which is one ⟨Type⟩` / `which is many ⟨Type⟩` | a relationship |
 | Derived property | `a ⟨name⟩, which is derived from ⟨expression⟩` | a computed property |
+| Identity key | `a ⟨name⟩, which is the identity key` / `a ⟨name⟩, which is ⟨type⟩, which is the identity key` | the type's identity key (S-236) |
 
 **S-198 — Member block extent.** The member block ends at the first line that is not a member
 line: a new declaration, an end marker, or end of file. A member line must be a valid member
@@ -636,8 +653,10 @@ non-constant initializer is `NonConstantInitializer`. A constant may not be tran
 (`ConstantAssignment`).
 
 **S-220 — Variable declaration.** `The ⟨name⟩ is ⟨value⟩.` declares a mutable named value whose
-type is inferred from the value. `The ⟨name⟩ is ⟨type⟩, initially ⟨value⟩.` declares it with an
-explicit type and an initial value.
+type is inferred from the value. `The ⟨name⟩ are ⟨value⟩.` declares exactly the same variable
+with a plural subject; the two forms differ only in wording, and neither the type nor the
+lifetime depends on which is written (S-682). `The ⟨name⟩ is ⟨type⟩, initially ⟨value⟩.`
+declares it with an explicit type and an initial value; `are` may replace `is` there too.
 
 **S-221 — Declaration without an initializer.** `The ⟨name⟩ is ⟨type⟩.` declares a variable
 that must be initialized before any read on every path. Reading it earlier is
@@ -734,9 +753,10 @@ quantities, Part VI for collections). For entities, `is equal to` is **not** def
 a type may declare an identity key (S-236) that defines it.
 
 **S-236 — Identity key.** A type may declare one member as its identity key:
-`a student number, which is the identity key`. Two entities of that type with equal identity
-keys are equal but not the same. A key must be immutable, unique per type, and non-optional;
-otherwise `InvalidIdentityKey`.
+`a student number, which is the identity key`. The member's type may be stated before the key phrase —
+`a student number, which is Text, which is the identity key` — and stating it changes nothing else. Two
+entities of that type with equal identity keys are equal but not the same. A key must be immutable, unique
+per type, and non-optional; otherwise `InvalidIdentityKey`.
 
 **S-237 — Kind comparison.** `⟨a⟩ is a ⟨Type⟩` is a Boolean *expression* that is true when the
 entity's type is that type or extends it. It never creates an entity (contrast S-202, which is a
@@ -1070,9 +1090,12 @@ No step may be performed differently, and no step consults types to disambiguate
 (S-66 preserved). There is no overload resolution, and no conversion beyond Part XIII's safe
 conversions.
 
-**S-300 — Invocation result handle.** An invocation produces a result handle, bindable immediately
-(`Store the result as ⟨name⟩`) or usable inline in a later statement. It may not be used before the
-invocation that produced it.
+**S-300 — Statement result handle.** An invocation produces a result handle (S-294). So does every statement
+whose rule defines a result: a query (S-428), and a collection action that produces a new collection — mapping
+(S-343), sorting (S-346), combining (S-348), flattening (S-349), grouping (S-350), partitioning (S-351), and
+materializing (S-376). The handle is bindable immediately by `Store the result as ⟨name⟩` or usable inline in a
+later statement (S-429). It may not be used before the statement that produced it, and no other statement may
+stand between the producer and its `Store`.
 
 **S-301 — Invocation ordering.** Invocations execute in statement order, except where a group is
 marked `in parallel` (Part XVII). This is S-35 preserved: parallelism is permitted only where it
@@ -1775,6 +1798,10 @@ inputs (S-101 preserved).
 `DiscardedQuery`, because discarding information is almost always a mistake and, when it is intended,
 the program can say so by binding and ignoring under an explicit name.
 
+A query statement's result is bound by the immediately following `Store the result as ⟨name⟩`, the handle form
+of S-300: `Find the first score whose is greater than 90.` followed by `Store the result as the best score.`
+binds the query's result. Between the query and the `Store`, no other statement may appear.
+
 **S-430 — Query purity.** A query is pure: it reads one snapshot (S-273) and changes nothing (S-99
 preserved). A query that would need an effect (reading a file, calling a network service) is not a query
 but an action, and must be written as a task invocation.
@@ -2015,9 +2042,12 @@ triggers the decision to call that task.
 **S-477 — Interaction with events.** A rule may be evaluated in response to an event handler, but the rule
 itself never raises an event (S-136 preserved). Event dispatch is Part XI.
 
-**S-478 — Unnamed rules.** A condition sentence outside any `Rule:` header — `A student passes when their
-score is at least 60.` — declares an **unnamed rule** identified by position. It evaluates `on demand` only
-and is not referenceable by name. The canonical form is `Rule: ⟨name⟩` with the same sentence inside.
+**S-478 — Unnamed rules.** 0.5.1 has no surface for an unnamed rule. A condition sentence outside any `Rule:`
+header — the form `A student passes when their score is at least 60.` — has no grammar production, so it is
+`UnclassifiableStatement` (S-175) and no example may use it. A rule is written `Rule: ⟨name⟩` followed by its
+condition sentence; that is the only accepted form, and it is what the sentence would denote (S-215, S-458).
+The unnamed form is deferred rather than guessed at: no rule states what the trailing `when` clause means, what
+name the canonical form would take, or how an unnamed rule is referenced by position (Q-045).
 
 ---
 
@@ -3226,8 +3256,8 @@ itself (this rule and S-704); an **ordinary result value** is what a successful 
    type named by the enclosing failure test (S-703.2). Passing it passes the error object itself; this is not a
    return and not a conversion (S-563).
 4. The binding is an ordinary `Store` in every other respect: it is introduced at its line, and its visibility
-   and lifetime are those of the enclosing scope under S-300, S-540, S-544 and S-549. This rule changes neither
-   `Store`'s scoping nor the rebinding question (Q-036).
+   and lifetime are those of the enclosing scope under S-300, S-540, S-544, S-549 and S-707. This rule changes
+   neither `Store`'s scoping nor the rebinding question (Q-036).
 5. A bound error is not a result: it may not be the result of a task (S-302, S-563), and no conversion from it
    exists (S-703). No expression compares two errors; `is the same as` is defined for entities (S-234), and an
    error is not an entity (Q-044).
@@ -3277,6 +3307,26 @@ The position decides whether a leading `-` belongs to the literal or is the subt
    for a count written as a name.
 5. A numeric-literal position adds no literal grammar. `intLit`, `decLit`, and their sign rule are those of
    S-161, S-162 and S-452, used once; the position only says where the sign attaches.
+
+## 97. Bindings inside a conditional
+
+**S-707 — Branch-local binding visibility.** A `Store` inside one branch of a conditional is an ordinary binding
+of the enclosing control block. A conditional — `If`, `Match`, or the failure conditional of a `Try` — is one
+control block (S-540); its branches are not scopes of their own:
+
+1. The name is introduced at its `Store` line, exactly as S-222 and S-549 state for any block-scope declaration.
+   It is visible from that line to the end marker of the conditional.
+2. It is therefore in scope in a later branch of the same conditional and after the conditional, until the
+   enclosing control block's end marker (S-544). Leaving the control block removes it (S-544).
+3. Being in scope is not being initialised. On any path where the branch that binds the name did not run, the
+   name is uninitialised, and reading it there is `UninitializedRead` (S-221). A branch may not assume that a
+   sibling branch ran.
+4. This rule adds no scope kind, changes no resolution order (S-545), and does not change `Store`'s rebinding
+   question (Q-036). It states what S-540, S-544 and S-549 already imply, so that no example or test depends on
+   an unstated derivation.
+
+This rule was added by the 0.5.1 consistency closure (S-680; revision entry R-27). It closes Q-043 and changes
+no accepted program (S-691).
 
 ---
 

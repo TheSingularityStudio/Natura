@@ -4,6 +4,9 @@
 
 The retry count is an Integer, initially 0.
 
+The queue is a collection of Integers, initially [3, 2, 1].
+The backlog is a collection of Integers, initially [7, 8].
+
 Task: Grade the students
 
 The input includes:
@@ -11,16 +14,18 @@ The input includes:
     a pass mark, which is an Integer, which is 60 by default
 
 For each student at position rank in students
+    If rank is greater than 100
+        Stop the iteration.
+    Otherwise, if the student's score is equal to 0
+        Skip to the next student.
+    The condition ends.
+
     If the student's score is at least the pass mark
         Set the student's enrollment status to "passed".
     Otherwise, if the student's score is at least (the pass mark minus 10)
         Set the student's enrollment status to "borderline".
     Otherwise
         Set the student's enrollment status to "failed".
-    The condition ends.
-
-    If rank is greater than 100
-        Stop the iteration.
     The condition ends.
 The iteration ends.
 
@@ -41,6 +46,6 @@ While the count of the queue is greater than 0
     Remove the first element of the queue from the queue.
 The iteration ends.
 
-Repeat until the count of the queue is equal to 0
-    Skip to the next job.
+Repeat until the count of the backlog is equal to 0
+    Remove the first element of the backlog from the backlog.
 The iteration ends.

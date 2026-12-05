@@ -1,6 +1,6 @@
 # Natura 0.5 — Example 8: one small program using most of the language
 # A student-registration program: types, entities, tasks, rules, events, effects,
-# error handling, collections, queries, and a transaction.
+# error propagation, collections, queries, and a transaction.
 
 Module: Registration
 
@@ -14,6 +14,11 @@ A Student is a person with:
     a score, which is a Score, which may change
     an enrollment status, which is Text, which may change
 
+A Registrar is a person with:
+    a name, which is Text
+
+Ms Chen is a Registrar.
+
 The student records are [].
 
 The passing score is a constant 60.
@@ -22,14 +27,11 @@ Rule: Valid registration
 
 Every student in the student records must have a score between 0 and 100.
 
-Every student in the student records must have a unique student number.
-
 Evaluate before commit.
 
 Rule: Consistent passing status
 
-Every student in the student records whose score is at least the passing score must have an
-enrollment status equal to "active".
+Every student in the student records whose score is at least the passing score must have an enrollment status equal to "active".
 
 Evaluate on change.
 
@@ -43,19 +45,13 @@ Effects:
     State modification:
         Modify the program state.
 
-Try to create a new Student named the new student with name: the name and student number: the student number and score: 0 and enrollment status: "new".
-
-If the attempt fails
-    Return an error explaining the problem.
-Otherwise
-    Store the result of the attempt as the new student.
-The condition ends.
+# Creation can fail. An unhandled error stops the task and propagates to the caller,
+# which is how this task reports that the student could not be registered (S-307, S-308).
+Create a new Student named the new student with name: the name and student number: the student number and score: 0 and enrollment status: "new".
 
 Begin a transaction
     Add the new student to the student records.
 The transaction ends.
-
-The attempt ends.
 
 The result is the new student.
 
@@ -64,6 +60,10 @@ Task: Report the class
 Effects:
     File access:
         Create files in the reports folder.
+    Notifications:
+        Send a notification to Ms Chen.
+    Time:
+        Read the clock.
 
 Find all student whose enrollment status is equal to "active".
 Store the result as the active students.
@@ -76,6 +76,10 @@ Store the result as the report average.
 
 Event: Registration completed
 
-Whenever a student is added
+Whenever the student records changes
 
-Send a notification to the registrar with "A student was registered".
+Effects:
+    Notifications:
+        Send a notification to Ms Chen.
+
+Send a notification to Ms Chen with "A student was registered".

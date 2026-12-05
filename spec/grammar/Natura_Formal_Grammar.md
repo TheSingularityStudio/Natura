@@ -174,7 +174,8 @@ relationshipMember
                | ( 'some' | 'a' ) ⟨NAME⟩ ',' 'which' 'are' cardWord typeExpr NEWLINE
 cardWord       = 'one' | 'one or no' | 'many' | 'at least one'
                | 'at most' intLit | 'no more than' intLit                      (* S-209 *)
-keyMember      = ( 'a' | 'an' ) ⟨NAME⟩ ',' 'which' 'is' 'the' 'identity' 'key' NEWLINE
+keyMember      = ( 'a' | 'an' ) ⟨NAME⟩ ( ',' 'which' 'is' typeExpr )?
+                 ',' 'which' 'is' 'the' 'identity' 'key' NEWLINE                (* S-236 *)
 
 (* ---- alias ---- *)
 aliasDecl      = ( 'a' | 'an' ) ⟨NAME⟩ 'is' typeExpr constraint? '.'? NEWLINE   (* S-526 *)
@@ -233,7 +234,7 @@ conditionPhrase
                = expr
                | cmpRhs
                | ( 'is' | 'are' ) cmpRhs
-               | ( 'has' | 'have' ) ⟨NAME⟩ ( cmpOp addExpr | cmpRhs | 'equal' 'to' addExpr )
+               | ( 'has' | 'have' ) genericRef ( cmpOp addExpr | cmpRhs | 'equal' 'to' addExpr )
                | ( 'exist' | 'exists' ) 'in' postfix
 aggregate      = 'count' | 'total' | 'average' | 'minimum' | 'maximum'         (* S-356, closed *)
 ruleRef        = 'this' 'rule' 'also' 'requires' ⟨NAME⟩ '.'? NEWLINE           (* S-463 *)
@@ -244,14 +245,14 @@ eventDecl      = 'event' ':' ⟨NAME⟩ NEWLINE trigger
 trigger        = occurrenceTrigger | changeTrigger | scheduleTrigger           (* S-480, exactly three kinds *)
 occurrenceTrigger
                = 'whenever' ⟨NAME⟩ 'is' 'raised' payloadClause? '.'? NEWLINE
-changeTrigger  = 'whenever' ⟨NAME⟩ '''s' ⟨NAME⟩
+changeTrigger  = 'whenever' genericRef '''s' ⟨NAME⟩
                  ( 'changes' | 'change' | 'becomes' expr ) payloadClause? '.'? NEWLINE
-               | 'whenever' ⟨NAME⟩
+               | 'whenever' genericRef
                  ( 'changes' | 'change' | 'becomes' expr ) payloadClause? '.'? NEWLINE
 scheduleTrigger
                = 'every' recurrence '.'? NEWLINE
                | 'at' expr '.'? NEWLINE
-payloadClause  = ',' 'carrying' ⟨NAME⟩ ( 'and' ⟨NAME⟩ )*                      (* S-484 *)
+payloadClause  = ',' 'carrying' nameRef ( 'and' nameRef )*                    (* S-484 *)
 recurrence     = recurrencePeriod ( 'at' timeLit )? ( 'in' 'the' zoneName 'zone' )?
                  ( ',' ( 'skipping' 'missed' 'firings'
                        | 'catching' 'up' 'on' 'missed' 'firings' ) )?          (* S-514, S-516 *)
@@ -263,8 +264,11 @@ recurrencePeriod
 (* ---- constants and variables ---- *)
 constantDecl   = 'the' ⟨NAME⟩ 'is' 'a' 'constant' expr '.'? NEWLINE
 varDecl        = 'the' ⟨NAME⟩ 'is' expr '.'? NEWLINE
+               | 'the' ⟨NAME⟩ 'are' expr '.'? NEWLINE                           (* S-220; same declaration, plural subject *)
                | 'the' ⟨NAME⟩ 'is' typeExpr ',' 'initially' expr '.'? NEWLINE
+               | 'the' ⟨NAME⟩ 'are' typeExpr ',' 'initially' expr '.'? NEWLINE
                | 'the' ⟨NAME⟩ 'is' typeExpr '.'? NEWLINE
+               | 'the' ⟨NAME⟩ 'are' typeExpr '.'? NEWLINE
 ```
 
 ## 4. Statements
@@ -279,7 +283,7 @@ head-level collisions are exactly the ones §7 resolves, and no line is dispatch
 | `A ⟨NAME⟩ is ⟨type⟩` | `aliasDecl` | declaration |
 | `Task:` / `Rule:` / `Event:` / `Test:` | `taskDecl` / `ruleDecl` / `eventDecl` / `testDecl` | declaration |
 | `The ⟨NAME⟩ is a constant …` | `constantDecl` | declaration |
-| `The ⟨NAME⟩ is …` | `varDecl` | declaration |
+| `The ⟨NAME⟩ is …` / `The ⟨NAME⟩ are …` | `varDecl` | declaration |
 | `⟨target⟩ becomes expr` | `transition` | transition |
 | `set ⟨target⟩ to expr` | `transition` | transition |
 | `increase`/`decrease ⟨target⟩ by expr` | `transition` | transition |
@@ -320,6 +324,8 @@ transition     = target 'becomes' expr '.'? NEWLINE                            (
                | 'set' target 'to' expr '.'? NEWLINE                            (* S-259, V-005 *)
                | ( 'increase' | 'decrease' ) target 'by' expr '.'? NEWLINE      (* S-262, V-003/V-004 *)
 target         = ( 'the' )? ⟨NAME⟩ ( '''s' ⟨NAME⟩ )?                           (* S-207 *)
+nameRef        = ( 'the' )? ⟨NAME⟩                        (* S-155, S-207; a leading 'the' is the article, §7 *)
+genericRef     = ( 'a' | 'an' | 'the' )? ⟨NAME⟩           (* S-459, S-480; generic or definite subject *)
 
 (* ---- binding (category 3) ---- *)
 binding        = 'store' expr 'as' 'the' ⟨NAME⟩ '.'? NEWLINE                    (* S-300, S-303 *)
@@ -380,28 +386,28 @@ invocation     = 'run' ( 'the' 'task' )? ⟨NAME⟩ ( 'from' ⟨NAME⟩ )? ( 'wi
 argList        = arg ( ( ',' | 'and' | NEWLINE ) arg )*                        (* S-296 *)
 arg            = ⟨NAME⟩ ':' expr            (* named *)
                | expr                       (* positional *)
-creation       = 'create' 'a' 'new' ⟨NAME⟩ ( 'named' ⟨NAME⟩ )?
+creation       = 'create' 'a' 'new' ⟨NAME⟩ ( 'named' nameRef )?
                  ( 'with' field ( 'and' field )* )? '.'? NEWLINE               (* S-245 *)
                | 'create' 'a' 'collection' 'containing' expr
                  'for' 'each' ⟨NAME⟩ 'in' postfix '.'? NEWLINE                 (* S-343 *)
 field          = ⟨NAME⟩ ':' expr
-deletion       = 'delete' ⟨NAME⟩ '.'? NEWLINE                                   (* S-248 *)
-mutation       = 'add' expr 'to' ⟨NAME⟩ '.'? NEWLINE                            (* S-361 *)
-               | 'insert' expr 'at' 'position' expr 'of' ⟨NAME⟩ '.'? NEWLINE
-               | 'remove' expr 'from' ⟨NAME⟩ '.'? NEWLINE
-               | 'remove' 'every' ⟨NAME⟩ 'in' ⟨NAME⟩ 'that' predicate '.'? NEWLINE
-               | 'replace' replaceTarget 'in' ⟨NAME⟩ 'with' expr '.'? NEWLINE
-               | 'clear' ⟨NAME⟩ '.'? NEWLINE
+deletion       = 'delete' nameRef '.'? NEWLINE                                  (* S-248 *)
+mutation       = 'add' expr 'to' nameRef '.'? NEWLINE                           (* S-361 *)
+               | 'insert' expr 'at' 'position' expr 'of' nameRef '.'? NEWLINE
+               | 'remove' expr 'from' nameRef '.'? NEWLINE
+               | 'remove' 'every' ⟨NAME⟩ 'in' nameRef 'that' predicate '.'? NEWLINE
+               | 'replace' replaceTarget 'in' nameRef 'with' expr '.'? NEWLINE
+               | 'clear' nameRef '.'? NEWLINE
 replaceTarget  = 'the' 'first' ⟨NAME⟩
                | 'the' 'element' 'at' 'position' expr
                | 'every' ⟨NAME⟩ 'that' predicate                                (* S-364 *)
                | target
 effectAction   = notification | raiseStmt | channelSend | channelReceive | closeStmt  (* S-482, S-605, S-618 *)
-notification   = 'send' 'a' 'notification' 'to' ⟨NAME⟩ ( 'with' expr )? '.'? NEWLINE
+notification   = 'send' 'a' 'notification' 'to' nameRef ( 'with' expr )? '.'? NEWLINE
 raiseStmt      = 'raise' ( 'the' )? ⟨NAME⟩ ( 'with' expr ( 'and' expr )* )? '.'? NEWLINE
-channelSend    = 'send' expr 'to' ⟨NAME⟩ '.'? NEWLINE
-channelReceive = 'receive' 'from' ⟨NAME⟩ '.'? NEWLINE
-closeStmt      = 'close' ⟨NAME⟩ '.'? NEWLINE
+channelSend    = 'send' expr 'to' nameRef '.'? NEWLINE
+channelReceive = 'receive' 'from' nameRef '.'? NEWLINE
+closeStmt      = 'close' nameRef '.'? NEWLINE
 validation     = 'validate' expr 'as' typeExpr '.'? NEWLINE                     (* S-536 *)
 collectionAction
                = applyStmt | sortStmt | combineStmt | flattenStmt | groupStmt
@@ -416,7 +422,7 @@ groupStmt      = 'group' postfix 'by' expr '.'? NEWLINE                         
 partitionStmt  = 'partition' postfix 'by' conditionPhrase '.'? NEWLINE          (* S-351 *)
 materializeStmt= 'materialize' expr 'as' 'a' 'collection' '.'? NEWLINE          (* S-376 *)
 clockAction    = advanceStmt | timerStmt | waitStmt
-advanceStmt    = 'advance' ⟨NAME⟩ 'by' expr '.'? NEWLINE                        (* S-511 *)
+advanceStmt    = 'advance' nameRef 'by' expr '.'? NEWLINE                       (* S-511 *)
 timerStmt      = 'start' 'a' 'timer' 'for' expr ',' 'called' ⟨NAME⟩ '.'? NEWLINE (* S-518 *)
 waitStmt       = 'wait' 'for' ⟨NAME⟩ '.'? NEWLINE                               (* S-518 *)
 taskControl    = cancelStmt
@@ -434,7 +440,7 @@ directive      = exportDirective | cacheDirective | evaluateDirective
 exportDirective      = 'export' exportTarget '.'? NEWLINE                       (* S-225, S-627 *)
 cacheDirective       = 'the' 'result' 'may' 'be' 'cached' '.'? NEWLINE          (* S-313 *)
 evaluateDirective    = 'evaluate' ( 'before' 'commit' | 'on' 'change' | 'on' 'demand' ) '.'? NEWLINE
-clockDirective       = 'use' 'the' 'clock' ⟨NAME⟩ '.'? NEWLINE                  (* S-512 *)
+clockDirective       = 'use' 'the' 'clock' nameRef '.'? NEWLINE                  (* S-512 *)
 cacheExpiryDirective = 'the' 'cached' 'result' 'expires' 'after' expr '.'? NEWLINE   (* S-315 *)
 ```
 
@@ -452,33 +458,46 @@ cacheExpiryDirective = 'the' 'cached' 'result' 'expires' 'after' expr '.'? NEWLI
    separator never immediately precedes a named argument's parameter name — is what keeps `and` from being read
    as a logical operator there.
 5. `stop`/`skip` name their target, so nesting is never ambiguous (S-403, S-416).
-6. Deliberately, the eight categories of S-174 are exactly the eight category-level alternatives of `statement`
+6. `nameRef` and `genericRef` exist so that the definite article used in the examples — `Add X to the student
+   records.`, `Send a notification to the teacher.`, `Use the clock the test clock.` — is parsed by the grammar
+   rather than rejected. §7's stated rule already fixes the reading: a leading `the` is the article, never part
+   of the name, unless the name was declared with it (S-155). `genericRef` additionally accepts `a`/`an`, only in
+   the two slots where a generic subject is the intended reading: after `have`/`has` (S-459) and as the subject
+   of a change trigger (S-480, S-484). All three articles are contextual words (S-157) and none is a reserved
+   head (S-156).
+7. `varDecl` accepts `are` as a plural subject form of the same declaration (S-220). It declares exactly what
+   `is` declares; the choice is stylistic and no rule depends on it. No other production begins `the ⟨NAME⟩ are`,
+   so the line has one derivation.
+8. `keyMember` accepts the member's type before the identity-key phrase (S-236): `a student number, which is
+   Text, which is the identity key`. `propertyMember` matches the same prefix and cannot consume the trailing
+   `, which is the identity key`, so the whole line has one derivation (§7).
+9. Deliberately, the eight categories of S-174 are exactly the eight category-level alternatives of `statement`
    and `topStatement` (`declaration`, `transition`, `binding`, `fact`, `queryStmt`, `actionStmt`, `directive`,
    `controlStmt`). No other category exists: an end marker and a description block are closers of those
    categories, and a body clause (S-692) is a clause of one of them — neither is a category of its own.
-7. `Expect` and `Retry` are **clauses**, not statements (S-692, S-702). Each is reachable from exactly one owner
-   and from nowhere else, so neither is a ninth statement category and neither is ever classified by S-175 or
-   S-176. A clause where its owner is not open is `MisplacedClause`; a line beginning with a clause head is never
-   `UnclassifiableStatement` unless its owner is open and the remainder does not derive (S-702).
-8. `expectClause` belongs to `testDecl` (S-649, S-693). A test assertion is not a program line: it appears only
+10. `Expect` and `Retry` are **clauses**, not statements (S-692, S-702). Each is reachable from exactly one owner
+    and from nowhere else, so neither is a ninth statement category and neither is ever classified by S-175 or
+    S-176. A clause where its owner is not open is `MisplacedClause`; a line beginning with a clause head is never
+    `UnclassifiableStatement` unless its owner is open and the remainder does not derive (S-702).
+11. `expectClause` belongs to `testDecl` (S-649, S-693). A test assertion is not a program line: it appears only
    inside a test declaration, it changes no program state, and its failure affects the test result only.
-9. `retryClause` belongs to an attempt only: immediately after the attempted action of `tryStmt` (S-567, S-694).
+12. `retryClause` belongs to an attempt only: immediately after the attempted action of `tryStmt` (S-567, S-694).
    It declares a bounded policy, not an operation, so it is not classified as Action and S-174 names no `Retry`
    head. The count is `intLit`, because S-697 fixes it at entry, and the count slot is a numeric-literal position
    (S-706), so `-1` lexes as one `intLit` and a negative count is `NegativeRetry`. The `waiting` phrase is
    optional (S-701). A `Retry` after an event trigger is `MisplacedClause`: handler retry is withdrawn (S-489).
    `tryStmt` takes the line terminator of `actionStmt` and of `retryClause` as they are; it does not require a
    second one, so the first body statement may begin on the very next line (S-147).
-10. `Use` has no production in 0.5.1 (S-695 withdrawn). `useClause` and `attemptBranch` were removed; a failure
+13. `Use` has no production in 0.5.1 (S-695 withdrawn). `useClause` and `attemptBranch` were removed; a failure
     branch is `statement*`. A line beginning with `use` derives only as the clock directive `Use the clock
     ⟨NAME⟩.` (S-512); any other such line is `UnclassifiableStatement`.
-11. `open` has no statement production. No rule states a form for opening a handle: S-618 defines releasing one
+14. `open` has no statement production. No rule states a form for opening a handle: S-618 defines releasing one
     with `Close ⟨handle⟩.`, and S-645 names `Open` as a standard-library operation, but 0.5 specifies no surface
     for library calls. The production was removed rather than kept without a rule; `open` remains an effect
     operation (S-585), which is a different position.
-12. `matchExpr` is one construct with two uses (S-395 as a statement, S-398 as a value). It is the single
+15. `matchExpr` is one construct with two uses (S-395 as a statement, S-398 as a value). It is the single
     production for the surface `Match …`, so no line has two derivations.
-13. `retryClause` accepts any `expr` after `waiting`; the value must be an exact `Duration` (S-701). The type
+16. `retryClause` accepts any `expr` after `waiting`; the value must be an exact `Duration` (S-701). The type
     requirement is semantic so that the delay expression keeps one derivation. The optional phrase
     `between attempts` states the position the wait already has and adds no meaning (S-701).
 
@@ -528,7 +547,7 @@ literal     = intLit | decLit | textLit | boolLit | nullLit | quantityLit
 
 ruleStatusLit = 'holds' | 'violated' | 'not evaluated'      (* S-471 *)
 
-attemptExpr  = 'the' ( 'result' | 'error' ) 'of' 'the' ( 'attempt' | 'task' )   (* S-300, S-309 *)
+attemptExpr  = 'the' ( 'result' | 'error' ) 'of' 'the' 'attempt'               (* S-300, S-309, S-703 *)
 timeExpr     = 'the' 'current' 'instant'                                        (* S-509 *)
              | 'the' 'date' 'of' postfix 'in' 'the' zoneName 'zone'             (* S-503 *)
              | 'the' 'time' 'of' postfix 'in' 'the' zoneName 'zone'
@@ -602,8 +621,13 @@ predicate   = expr                                  (* must have type Boolean, S
    left to a guess.
 8. `conditionExpr` keeps `While the attempt fails` and `Repeat until the attempt fails` derivable inside a
    `Try`, and `ifStmt` has a dedicated attempt-test alternative (§4) so that a failure branch can test the
-   attempt. An attempt test is not a value and may not appear in operand position. The `error` form of
-   `attemptExpr` is a read-only reference to the attempt's error object, not a conversion (S-703, S-704).
+   attempt. An attempt test is not a value and may not appear in operand position. `attemptExpr` names only the
+   `attempt`: `the result of the attempt` and `the error of the attempt` are the two forms the rules define
+   (S-309, S-703). `the result of the task` and `the error of the task` carry no attempt meaning — they match
+   the ordinary property access `the ⟨NAME⟩ 'of' postfix` (S-207) and must resolve as such, so a program cannot
+   use them to reach a task's result or error. A task's result is bound with `Store the result as ⟨name⟩`
+   (S-300, S-429) and its error is reached through the failure branch of the `Try` that invoked it (S-564,
+   S-703).
 9. `timeExpr` and `qualifiedRef` cover the two value forms the specification states literally: a zoned calendar
    conversion (S-503) and a module-qualified foreign declaration (S-629).
 10. Pronouns (S-551) are resolved semantically; they are not yet a production of `primary`. That gap is recorded
@@ -658,6 +682,9 @@ mechanism S-673 requires; they are not evidence that the property already holds.
 | A leading `the` before a name | It is the definite article, not part of the name, unless the name was declared with it (S-155); `the ⟨NAME⟩` therefore never also matches as a name beginning with `the`. | S-152, S-155, S-207 |
 | A word that could continue a clause (`with`, `from`, `and`, `at`, `by`, `named`, `called`) after a name | The name is the longest prefix that resolves to a declared symbol; otherwise the word begins the next clause. | S-154 |
 | `the ⟨NAME⟩` where a longer aggregate/set/query production matches | The longer production wins (existing note 6). | S-354, S-673 |
+| `⟨article⟩? ⟨NAME⟩` in a `nameRef` slot, or `⟨article⟩? ⟨NAME⟩` with an indefinite article in a `genericRef` slot | The article is the article; the name is the words after it. A name literally beginning with an article word requires a declaration with that spelling, which S-155 forbids for `a` and `an` and allows for `the` only when declared so. | S-155, S-157, S-207, note 6 |
+| `A student number, which is Text, which is the identity key` | `keyMember`, because only it consumes the identity-key tail; `propertyMember` matches the prefix and cannot consume it, so the full line has one derivation. | S-236, note 8 |
+| `The ⟨NAME⟩ are …` | `varDecl`, the plural subject form of `The ⟨NAME⟩ is …`; no other production begins `the ⟨NAME⟩ are`. | S-220, note 7 |
 | `present` / `missing` / `nothing` after a comparison head | Presence test, not a name reference (expression note 7). | S-287, S-673 |
 | A line begins with `find` or `match` | Query statement / control statement by head; the same surface in value position is `queryExpr` / `matchExpr`. | S-190, S-428, S-433 |
 | `If the attempt fails …` / `If the attempt was cancelled …` | The attempt-test alternative of `ifStmt`, never an ordinary condition; `the attempt` is the outcome of the enclosing `Try`, not a name. | S-309, S-565, S-569 |

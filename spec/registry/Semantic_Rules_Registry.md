@@ -1,13 +1,13 @@
 # Natura Semantic Rules Registry
 
-**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-706).
+**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-707).
 **Do not edit by hand:** regenerate with `tools/build_registry.ps1` so the index cannot drift from the specification.
 
 | Range | Count | Status |
 |---|---|---|
 | S-01 … S-75 | 75 | **Confirmed** |
 | S-76 … S-137 | 62 | **Recommended and adopted** (0.4 collection semantics) |
-| S-138 … S-706 | 569 | **Recommended and adopted** (0.5) |
+| S-138 … S-707 | 570 | **Recommended and adopted** (0.5) |
 | S-489, S-568, S-695 | 3 | **Withdrawn** (0.5.1) |
 
 ## Status vocabulary
@@ -62,6 +62,13 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | R-22 | S-565, S-566; S-705 (new) | Diagnostic order fixed: feasibility before exhaustiveness; an impossible test handles nothing; both findings may be reported. | Removes the missing precedence between `ImpossibleErrorTest` and `IncompleteErrorHandling` without a second priority system: S-580 still governs cascade suppression and S-582 output order. |
 | R-23 | S-694, S-697; S-706 (new); grammar lexical note 4 | The `Retry` count slot is named a numeric-literal position. | `Retry -1 times` lexes as one `intLit` and reaches `NegativeRetry`; there is still exactly one numeric literal grammar. `Retry 1.5 times` does not derive. |
 | R-24 | S-567, S-694, S-701; grammar note 13 | The `waiting` phrase is optional in every statement of the retry policy, and no wait occurs outside the gaps between attempts. | Removes the reading that a wait is mandatory or implicit. `Retry ⟨n⟩ times.` performs `n + 1` attempts with no pause; the `between attempts` phrase adds no meaning. |
+| R-25 | Grammar `attemptExpr`; expression note 8 | The attempt expression names only `the attempt` (D-089). | `the result of the task` and `the error of the task` lose their attempt meaning and read only as the property access of S-207. No statement whose rule defines a result loses its binding form: S-300 and S-429 carry it. |
+| R-26 | Grammar `nameRef`, `genericRef`, `varDecl`, `keyMember`, `mutation`, `deletion`, `notification`, `payloadClause`, `changeTrigger`, `conditionPhrase`, `creation`, `closeStmt`, `channelSend`, `channelReceive`, `clockDirective`, `advanceStmt`; §7 table | The article forms the rules already describe are made derivable, `are` is accepted as a plural declaration subject, and the identity-key member may state its type (D-090). | Widens only the reference shape, not name matching: §7 already fixed a leading `the` as the article (S-155). `are` declares the same variable (S-220). No meaning changes (S-691). |
+| R-27 | S-707 (new); S-704.4 | Branch-local binding visibility is stated: one conditional is one control block, a branch binding is visible to the enclosing block's end marker, and it is never assumed initialised where its branch did not run (D-091). | Closes Q-043. The diagnostic on the unguarded path is `UninitializedRead`, not `UnresolvedReference`. Adds no scope kind and changes no accepted program. |
+| R-28 | S-300, S-429 | The statement result handle belongs to every statement whose rule defines a result — invocation, query, and collection action — and is bound by the next `Store the result as ⟨name⟩` (D-092). | S-428 already gave queries a result and S-429 required binding it; S-300 named invocations only. Unifies the form without adding one. |
+| R-29 | S-478 | The unnamed-rule surface is not part of 0.5.1: the sentence is `UnclassifiableStatement`, and every rule carries a `Rule:` header (D-093). | No production ever existed for the sentence and its canonical name was undefined. Narrows acceptance under S-690; the deferred design is Q-045. |
+| R-30 | S-197, S-236 | The identity-key member may state its type before the key phrase. | Matches the canonical reference and the grammar; the untyped form stays valid. Part of D-090. |
+| R-31 | `tools/check_grammar.ps1` checks [9]–[10]; `tools/test_grammar_checker.ps1` (new) | The line-boundary check models optional tokens and optional groups and reports syntax it does not model; check [10] verifies every statement form ends exactly one line; the regression script proves both directions on temporary copies (D-094). | Tools only; no normative consequence. The tracked grammar is never edited by the tests. |
 
 ## Part A — 0.4 baseline rules (S-01 … S-137)
 
@@ -205,7 +212,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-136 | Pure Rule Evaluation | Part XIV — Natura 0.4 Collection Semantics |
 | S-137 | Rule Violation Handling | Part XIV — Natura 0.4 Collection Semantics |
 
-## Part B — 0.5 rules (S-138 … S-706)
+## Part B — 0.5 rules (S-138 … S-707)
 
 | ID | Title | Section |
 |---|---|---|
@@ -371,7 +378,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-297 | Separator rule. | Part V — Tasks |
 | S-298 | Binding algorithm. | Part V — Tasks |
 | S-299 | Argument typing. | Part V — Tasks |
-| S-300 | Invocation result handle. | Part V — Tasks |
+| S-300 | Statement result handle. | Part V — Tasks |
 | S-301 | Invocation ordering. | Part V — Tasks |
 | S-302 | Single result. | Part V — Tasks |
 | S-303 | Named results. | Part V — Tasks |
@@ -778,3 +785,4 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-704 | Error-typed binding. | Part XXIV — Versioning and Compatibility |
 | S-705 | Diagnostic order for error tests and exhaustiveness. | Part XXIV — Versioning and Compatibility |
 | S-706 | Numeric-literal positions. | Part XXIV — Versioning and Compatibility |
+| S-707 | Branch-local binding visibility. | Part XXIV — Versioning and Compatibility |

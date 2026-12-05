@@ -21,7 +21,7 @@ Effects:
 In parallel
     For each title in the input
         Run the task Generate a report from Reports with the title and scores: [70, 80, 90].
-        Store the result of the task as the report average.
+        Store the result as the report average.
 
         Increase the total reports by 1.
     The iteration ends.

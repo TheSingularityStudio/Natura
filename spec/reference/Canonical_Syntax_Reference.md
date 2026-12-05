@@ -100,10 +100,12 @@ The temperature is 25 degrees Celsius.
 The age is an Integer, initially 18.
 The name is a Text.
 The passing score is a constant 60.
+The student records are [].
 ```
 
-`is` declares; `becomes` and `Set … to` transition (S-259). A variable without an initializer must be assigned
-on every path before a read (S-221).
+`is` declares; `becomes` and `Set … to` transition (S-259). A plural subject may be written `are`; it declares
+exactly the same variable (S-220). A variable without an initializer must be assigned on every path before a
+read (S-221).
 
 ## 8. Task declaration
 
@@ -198,20 +200,33 @@ While the count of the queue is greater than 0
 The iteration ends.
 
 Repeat until the count of the queue is equal to 0
-    Skip to the next job.
+    Remove the first element of the queue from the queue.
+The iteration ends.
+
+For each student in students
+    If the student's score is equal to 0
+        Skip to the next student.
+    The condition ends.
 The iteration ends.
 ```
 
 `Stop the iteration.` exits the innermost loop; `Stop the ⟨name⟩ loop.` names an outer one (S-416);
-`Skip to the next ⟨x⟩.` continues.
+`Skip to the next ⟨element⟩.` continues, naming the iteration variable of the enclosing `For each`.
 
 ## 14. Queries and aggregation
 
 ```natura
 Find all score whose is at least 60.
+Store the result as the passing scores.
+
 Find the first score whose is greater than 90.
+Store the result as the best score.
+
 Find none score whose is greater than 100.
+Store the result as the out of range check.
+
 Check the rule Valid scores.
+Store the result as the rule status.
 
 The how many is the count of the scores.
 The total is the total of the scores.
@@ -219,7 +234,7 @@ The best is the maximum of the scores, or nothing.
 The average score is the average of the scores.
 ```
 
-`Find any` is an approved synonym of `Find the first` (S-337), never an arbitrary choice.
+`Find any` is an approved synonym of `Find the first` (S-337), never an arbitrary choice. Every statement whose rule gives it a result — an invocation (S-294), a query (S-428), or a collection action (S-343, S-346) — is bound by the immediately following `Store the result as ⟨name⟩` (S-300, S-429).
 
 ## 15. Collection operations
 
@@ -394,9 +409,12 @@ generics · `async`/`await` · locks · `goto` · `try`/`catch` keywords · `cla
 string interpolation · dynamic loading · reflection · implicit unit conversion · implicit task invocation ·
 implicit event creation · implicit mutation · a fallback clause (`Use`, withdrawn in 0.5.1) · handler retry
 (withdrawn in 0.5.1) · block-level retry · an implicit wait between attempts · an implicit error-to-value
-conversion.
+conversion · `the result of the task` · `the error of the task` · an unnamed rule surface.
 
 `Retry` exists in exactly one place: the clause of an attempted action inside `Try` (§19). `the error of the
-attempt` is a reference to the error object, never a value converted from it (§19).
+attempt` is a reference to the error object, never a value converted from it (§19). `the result of the attempt`
+and `the error of the attempt` are the only two attempt expressions; a task's result is bound with
+`Store the result as ⟨name⟩` (§9) and its error is reached through a failure branch (§19). A rule is always
+written with a `Rule:` header (§16); a condition sentence without one does not derive (S-478).
 
 

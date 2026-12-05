@@ -3,11 +3,18 @@
 # error narrowing, transaction with before-commit validation, logical clock, scheduled event,
 # shared state, parallel region and channel.
 
+Uses: Files
+
+A Student is a person with:
+    a name, which is Text
+    a score, which is an Integer, which may change
+
 Task: Generate a report
 
 The input includes:
     a title, which is Text
     scores, which is a collection of Integers
+    a report owner, which is Text
 
 Effects:
     File access:
@@ -56,7 +63,15 @@ Event: Morning report
 
 Every day at 09:00 in the Europe/Berlin zone
 
-Run the task Generate a report with "Daily report" and scores: [1, 2, 3].
+Effects:
+    File access:
+        Create files in the reports folder.
+    Notifications:
+        Send a notification to the report owner.
+    Time:
+        Read the clock.
+
+Run the task Generate a report with "Daily report" and scores: [1, 2, 3] and report owner: "the board".
 
 The test clock is a logical clock.
 

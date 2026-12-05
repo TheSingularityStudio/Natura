@@ -2181,6 +2181,266 @@ attempt (S-700, S-701). The harness advances the pinned clock by `2 seconds` twi
 
 ---
 
+## Part XXVII — Normative consistency closure 0.5.1 (S-155, S-207, S-220, S-236, S-300, S-429, S-478, S-480, S-484, S-707)
+
+These tests are normative expectations, not executed results: 0.5.1 has no parser, compiler, or runtime. Each
+one names the rule it exercises, and each is classified `valid`, `invalid`, `type`, `reference`, `runtime`, or
+`equivalent` as the earlier parts do.
+
+### T-186 — `the result of the task` has no attempt meaning · S-207, S-300, S-703 · reference
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails
+    Store the result of the task as the observed result.
+Otherwise, if the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : UnresolvedReference` — `the result of the task` matches the ordinary property access
+`the ⟨NAME⟩ of postfix` (S-207), not an attempt expression, so `result` and `task` must resolve as declared
+names and neither does. The attempt form is `the result of the attempt` only (S-300, S-703, grammar expression
+note 8).
+
+### T-187 — `the error of the task` has no attempt meaning · S-207, S-703 · reference
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+Retry 1 times.
+If the attempt fails
+    Store the error of the task as the observed error.
+Otherwise, if the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : UnresolvedReference` — the same property-access reading as T-186. `the error of the
+attempt` is the only error reference (S-703).
+
+### T-188 — a query result is bound by the following `Store` · S-300, S-428, S-429 · valid
+```natura
+The scores are [58, 76, 92].
+
+Task: Pick the best
+
+Find the first score whose is greater than 90.
+Store the result as the best score.
+
+The result is the best score.
+```
+**Expect:** `accept`; the query's optional result is bound by the immediately following `Store the result as`
+(S-300, S-429).
+
+### T-189 — an unbound query is `DiscardedQuery` · S-429 · invalid
+```natura
+The scores are [58, 76, 92].
+
+Task: Discard
+
+Find all score whose is greater than 90.
+```
+**Expect:** `reject : DiscardedQuery` — the query's result is neither used inline nor bound (S-429).
+
+### T-190 — `are` declares the same variable as `is` · S-220 · equivalent
+```natura
+The scores are [58, 76, 92].
+
+Task: Count the scores
+
+The result is the count of the scores.
+```
+```natura
+The scores is [58, 76, 92].
+
+Task: Count the scores
+
+The result is the count of the scores.
+```
+**Expect:** both `accept`, identical IR — `are` is a plural subject form of the same declaration and changes
+neither type nor lifetime (S-220, S-682).
+
+### T-191 — `are` with an explicit type and initial value · S-220 · valid
+```natura
+The scores are a collection of Integers, initially [58, 76, 92].
+
+Task: Count the scores
+
+The result is the count of the scores.
+```
+**Expect:** `accept` (S-220).
+
+### T-192 — a binding made in both branches is readable after the conditional · S-707 · valid
+```natura
+The score is 95.
+
+Task: Pick a grade
+
+If the score is at least 90
+    Store "excellent" as the grade.
+Otherwise
+    Store "ordinary" as the grade.
+The condition ends.
+
+The result is the grade.
+```
+**Expect:** `accept`; `grade` is a control-block binding introduced at its `Store` line and visible after the
+conditional (S-707.1, S-707.2). Every path binds it, so the read is not `UninitializedRead` (S-221).
+
+### T-193 — a binding made in one branch is not assumed initialised · S-707, S-221 · invalid
+```natura
+The score is 95.
+
+Task: Pick a grade
+
+If the score is at least 90
+    Store "excellent" as the grade.
+The condition ends.
+
+The result is the grade.
+```
+**Expect:** `reject : UninitializedRead` — the name is in scope after the conditional (S-707.2) but the branch
+that binds it need not have run, so reading it there is `UninitializedRead` (S-221, S-707.3). The diagnostic is
+not `UnresolvedReference`; that is what S-707 makes testable.
+
+### T-194 — a binding does not survive its control block · S-544, S-707 · reference
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+
+The result is the fallback.
+```
+**Expect:** `reject : UnresolvedReference` — `fallback` is bound inside the `Try`'s control block, which ends at
+`The attempt ends.`; leaving the block removes the name (S-544, S-707.2).
+
+### T-195 — the unnamed-rule surface is rejected · S-478 · invalid
+```natura
+A Student is a person with:
+    a name, which is Text
+
+A student passes when their score is at least 60.
+```
+**Expect:** `reject : UnclassifiableStatement` — 0.5.1 has no production for the unnamed-rule sentence (S-478);
+a rule is written with a `Rule:` header (S-215).
+
+### T-196 — the identity key may state its type · S-236 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a student number, which is Text, which is the identity key
+
+Tom is a Student.
+```
+**Expect:** `accept`; `a student number, which is Text, which is the identity key` is one `keyMember` (S-236,
+grammar statement note 8). The untyped form `a student number, which is the identity key` remains valid.
+
+### T-197 — article forms in reference slots · S-155, S-207 · valid
+```natura
+A Teacher is a person with:
+    a name, which is Text
+
+Ms Chen is a Teacher.
+
+The scores are [1, 2, 3].
+The test clock is a logical clock.
+
+Task: Use the article forms
+
+Effects:
+    Notifications:
+        Send a notification to Ms Chen.
+
+Use the clock the test clock.
+
+Add 4 to the scores.
+Remove the first element of the scores from the scores.
+Send a notification to Ms Chen with "The scores changed".
+```
+**Expect:** `accept`; `the scores` in a mutation target, `the test clock` in the clock directive, and a
+notification recipient are all `nameRef` (grammar statement note 6). §7 fixes the reading: a leading `the` is
+the article (S-155, S-207).
+
+### T-198 — a generic change-trigger subject and article payload names · S-480, S-484 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a score, which is an Integer, which may change
+
+A Teacher is a person with:
+    a name, which is Text
+
+Ms Chen is a Teacher.
+
+Event: Score changed
+
+Whenever a student's score changes, carrying the student and the old value and the new value
+
+Effects:
+    Notifications:
+        Send a notification to Ms Chen.
+
+Send a notification to Ms Chen with "A student's score changed".
+```
+**Expect:** `accept`; `a student` is a generic subject (`genericRef`, S-480) and the payload names may carry
+the article (S-484, grammar statement note 6).
+
+### T-199 — `must have a ⟨property⟩` · S-459 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a score between 0 and 100
+
+The students are [].
+
+Rule: Valid scores
+
+Every student in the students must have a score between 0 and 100.
+
+Evaluate before commit.
+```
+**Expect:** `accept`; the property after `have` is a `genericRef`, so the indefinite article is part of the
+reference and not of the name (S-459, grammar statement note 6).
+
+### T-200 — a creation names the new entity with an article-qualified name · S-245 · valid
+```natura
+A Student is a person with:
+    a name, which is Text
+    a student number, which is Text, which is the identity key
+
+Task: Register
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Create a new Student named the new student with name: "Ada" and student number: "S-1".
+
+The result is the new student.
+```
+**Expect:** `accept`; `named the new student` introduces the name `new student`, and `the new student` is the
+definite reference to it (S-245, S-155, §7).
+
+---
+
 ## 93. Equivalence tests (S-677)
 
 Each pair must produce identical IR. The registry entries are in `../grammar/Approved_Variant_Registry.md`.
@@ -2250,6 +2510,7 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XXIV — Versioning | S-681 … S-691 | requires two compiler versions | deferred |
 | XXV — Semantic patch 0.5.1 | S-489, S-567, S-568, S-692 … S-702 | T-130 … T-161 | covered |
 | XXVI — Semantic and grammar closure patch 0.5.1 | S-147, S-309, S-311, S-452, S-511, S-530, S-561, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706 | T-162 … T-185 | covered |
+| XXVII — Normative consistency closure 0.5.1 | S-155, S-207, S-220, S-236, S-300, S-428, S-429, S-459, S-478, S-480, S-484, S-544, S-707 | T-186 … T-200 | covered |
 
 **Untested and therefore blocking for a 1.0 release** (recorded per S-676): S-613 … S-623 in full
 (no allocator-level observable exists yet), S-638 … S-650 (library surface is specified but not enumerated),
@@ -2259,8 +2520,14 @@ resource limit has no surface form in 0.5, so `ResourceExhausted` cannot be trig
 **Limits of the XXVI tests**, recorded so that no coverage claim is overstated. T-170 states error identity
 normatively because no expression compares two errors (Q-044). T-176, T-178 and T-179 decide feasibility only for a
 type that cannot be an error, because 0.5 declares no error surface for a task (Q-042). T-141 and T-142 observe
-their results through enclosing counters rather than through a branch-local binding, because branch-level visibility
-of a `Store` is only derivable, not stated (Q-043). None of the three gaps is hidden by a test expectation.
+their results through enclosing counters; branch-level visibility of a `Store` is now stated by S-707, so those
+tests remain valid but are no longer forced into that shape. None of the gaps is hidden by a test expectation.
+
+**Limits of the XXVII tests.** T-186 and T-187 assert `UnresolvedReference`, not "does not derive": the narrowed
+`attemptExpr` leaves `the result of the task` matching the general property access (S-207), so the phrase is
+rejected by resolution rather than by syntax. T-192, T-193 and T-194 test the *stated* consequence of S-707; a
+compiler must also accept them — none of them has been run, because 0.5.1 has no compiler. Every test in this
+part is a normative expectation.
 
 
 

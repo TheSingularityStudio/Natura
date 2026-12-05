@@ -129,7 +129,7 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | D-087 | The `waiting` phrase is optional in every statement of the retry policy, and no wait occurs outside the gaps between attempts. | ADOPT (P-05) | S-701 already permitted omission while S-567 and S-694 wrote the phrase as if mandatory. One wording in all three rules removes the inconsistency without a new wait mechanism. |
 | D-088 | The explicit `NEWLINE` after the attempted action and its optional `Retry` clause is removed from `tryStmt`, and `check_grammar.ps1` gains a structural check for any production that consumes a line boundary twice. | ADOPT (P-01) | `actionStmt` and `retryClause` each end with `NEWLINE`, so the extra one demanded an empty line — a requirement S-147 makes meaningless. The check keeps the defect from returning. |
 
-## Stage 8 — Verification performed
+## Stage 8 — Verification performed (closure patch)
 
 | Check | Method | Result |
 |---|---|---|
@@ -139,5 +139,28 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | Line-boundary consumption | `tools/check_grammar.ps1` check [9] | no production consumes `NEWLINE` twice; verified non-vacuous against two reintroduced defects |
 | Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
 | Examples | reviewed against canonical forms | consistent with the reference |
+
+## Stage 9 — 0.5.1 normative consistency closure
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-089 | `attemptExpr` names only `the attempt`. `the result of the task` and `the error of the task` carry no attempt meaning; they match the general property access `the ⟨NAME⟩ of postfix` and must resolve as such. | ADOPT (P-02) | The production generated four forms while only two had a rule. Narrowing the production removes the unsupported meaning without inventing an error surface or a task-result expression; a task's result is bound with the handle form and its error is reached through a failure branch. |
+| D-090 | The grammar gains `nameRef = ⟨article⟩? ⟨NAME⟩` and `genericRef = ⟨article⟩? ⟨NAME⟩`, used in mutation targets, notification recipients, payload names, change-trigger subjects, `has`/`have`, `named`, the clock directive and `advance`. `varDecl` accepts `are`; `keyMember` accepts the member type. | ADOPT (P-05, P-08) | The rules and every example already wrote `the ⟨name⟩` in these positions, and §7 already fixed the reading (a leading `the` is the article, S-155). The productions make the accepted language match the rules instead of widening name matching. `are` is a purely morphological form of the same declaration; the identity key's type was stateable in the reference but not in the grammar. |
+| D-091 | Branch-local binding visibility is stated, not merely derivable: one conditional is one control block, a `Store` in a branch is visible from its line to the enclosing control block's end marker, and it is never assumed initialised where its branch did not run. | ADOPT (P-03) | Q-043 recorded that tests could only depend on a derivation. Stating it adds no scope kind, changes no resolution order and changes no accepted program (S-691), and it makes the diagnostic precise: `UninitializedRead`, not `UnresolvedReference`. |
+| D-092 | A statement result handle belongs to every statement whose rule defines a result — invocations, queries, and collection actions that produce a new collection — and is bound by the immediately following `Store the result as ⟨name⟩`. | ADOPT (P-08) | S-428 gave queries a result and S-429 required binding it, while S-300 attached the handle to invocations only. Extending S-300 to the statements that already produce results is the smallest unification; it adds no new form. |
+| D-093 | The unnamed-rule surface is not part of 0.5.1. S-478 now states that a condition sentence without a `Rule:` header is `UnclassifiableStatement`, and example 05 was rewritten to a named rule. | ADOPT (P-04) | No production ever existed for the sentence, and neither its meaning nor its canonical name was defined. Declining to accept it (S-690) is smaller and safer than inventing a rule-body form; Q-045 records the deferred design. |
+| D-094 | `check_grammar.ps1` models optional tokens and optional groups, adds check [10] (every statement form ends exactly one logical line), reports syntax it does not model, and ships with `tools/test_grammar_checker.ps1`. | ADOPT (P-07) | The previous check tokenized groups flatly and ignored optionality, so it could neither be trusted on a new construct nor demonstrate that it still caught the P-01 defect. The regression script proves both directions on temporary copies and never edits the tracked grammar. |
+
+## Stage 10 — Verification performed
+
+| Check | Method | Result |
+|---|---|---|
+| Rule identifier continuity | script over both documents | S-01 … S-707, no gaps, no duplicates |
+| Forward references | script over `S-nnn` mentions | every mention ≤ 707 and resolvable |
+| Grammar fences | manual review of `Natura_Formal_Grammar.md` | balanced |
+| Line-boundary consumption | `tools/check_grammar.ps1` checks [9] and [10] | no production consumes `NEWLINE` twice; every statement form ends exactly one line |
+| Checker regression | `tools/test_grammar_checker.ps1` | 7 cases: 4 defects detected, 3 optional-construct controls clean |
+| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
+| Examples | line-by-line audit, `reports/Example_Grammar_Conformance_Audit.md` | 9 examples; 8 derivable, 1 with flagged evidence gaps |
 
 

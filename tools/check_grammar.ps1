@@ -12,15 +12,25 @@
 #      neither defined nor referenced;
 #   8. the grammar does not claim a determinism verification it has not performed,
 #      and it keeps S-673 in force;
-#   9. no production consumes a line boundary twice: a nonterminal that already
-#      ends in NEWLINE is never followed by an explicit NEWLINE (S-147, S-702).
+#   9. no production consumes a line boundary twice: an item that already ends in
+#      NEWLINE is never followed by a required explicit NEWLINE (S-147, S-702).
+#      Optional tokens and optional parenthesised groups are modelled, so an
+#      optional line break is not mistaken for a required one;
+#  10. every statement form (transition, binding, fact, query, action, directive,
+#      control) necessarily ends exactly one logical line (S-141, S-147).
+#
+# Modelled EBNF subset: identifier tokens, `?`/`*`/`+` on a token or a
+# parenthesised group, `( )` grouping, `|` alternatives, comments, and prose
+# segments. `{m,n}` counts and `⟦…⟧` annotations are reported, never guessed at.
 #
 # This is a static, textual check. It does not prove that the grammar is
 # unambiguous and it does not parse Natura source. A clean run means only that
-# the reference graph is closed and the clause/determinism statements are present.
+# the reference graph is closed, the clause/determinism statements are present,
+# and no production ends a logical line twice.
 #
 # Usage:  pwsh -File tools/check_grammar.ps1            (defaults to ../spec/grammar/...)
 #         pwsh -File tools/check_grammar.ps1 -Verbose   (lists every production)
+#         pwsh -File tools/test_grammar_checker.ps1     (negative regression tests)
 
 [CmdletBinding()]
 param(
@@ -286,9 +296,18 @@ foreach ($p in $claimProblems) {
 }
 
 # 9. line-boundary consumption (S-147, S-702)
-function Get-Alternatives([string]$body) {
+# ---------------------------------------------------------------------------
+# EBNF subset modelled by checks [9] and [10]:
+#   identifier tokens; `?` `*` `+` on a token or on a parenthesised group;
+#   `( )` grouping; `|` alternatives at any depth; `(* ... *)` comments and
+#   prose `? ... ?` (both removed before this point); `⟨NAME⟩` brackets (removed).
+# Not modelled: `{m,n}` repetition counts and `⟦…⟧` annotations. Productions that
+# still contain them are counted and listed rather than guessed at.
+# ---------------------------------------------------------------------------
+
+function Split-AtTopLevelPipe([string]$s) {
     $alts = @(); $depth = 0; $cur = ''
-    foreach ($ch in $body.ToCharArray()) {
+    foreach ($ch in $s.ToCharArray()) {
         if ($ch -eq '(') { $depth++ }
         elseif ($ch -eq ')') { $depth-- }
         if ($ch -eq '|' -and $depth -eq 0) { $alts += $cur; $cur = '' }
@@ -298,20 +317,68 @@ function Get-Alternatives([string]$body) {
     return $alts
 }
 
-function Get-AlternativeTokens([string]$alt) {
-    $tokens = @()
-    foreach ($m in [regex]::Matches($alt, '([A-Za-z][A-Za-z0-9_]*)\s*([?*+])?')) {
-        $mark = $m.Groups[2].Value
-        $tokens += [pscustomobject]@{
-            Name     = $m.Groups[1].Value
-            Optional = ($mark -eq '?' -or $mark -eq '*')
+function Read-Sequence([string]$s, [ref]$pos) {
+    $items = @()
+    while ($pos.Value -lt $s.Length) {
+        $ch = $s[$pos.Value]
+        if ($ch -eq ')') { break }
+        if ($ch -eq '(') {
+            $pos.Value++
+            $inner = Read-Sequence $s $pos
+            if ($pos.Value -lt $s.Length -and $s[$pos.Value] -eq ')') { $pos.Value++ }
+            $q = ''
+            if ($pos.Value -lt $s.Length -and '?*+'.Contains($s[$pos.Value])) { $q = [string]$s[$pos.Value]; $pos.Value++ }
+            $items += [pscustomobject]@{ Kind = 'group'; Name = ''; Quant = $q; Items = $inner }
+            continue
         }
+        if ([char]::IsLetter($ch)) {
+            $start = $pos.Value
+            while ($pos.Value -lt $s.Length -and ([char]::IsLetterOrDigit($s[$pos.Value]) -or $s[$pos.Value] -eq '_')) { $pos.Value++ }
+            $name = $s.Substring($start, $pos.Value - $start)
+            $q = ''
+            if ($pos.Value -lt $s.Length -and '?*+'.Contains($s[$pos.Value])) { $q = [string]$s[$pos.Value]; $pos.Value++ }
+            $items += [pscustomobject]@{ Kind = 'token'; Name = $name; Quant = $q; Items = @() }
+            continue
+        }
+        $pos.Value++
     }
-    return $tokens
+    return $items
 }
 
-# A production "necessarily ends in NEWLINE" when every alternative's last token
-# is NEWLINE or a nonterminal that necessarily does. Computed to a fixpoint.
+function Parse-Alternative([string]$alt) {
+    $p = 0
+    return @(Read-Sequence $alt ([ref]$p))
+}
+
+# True when every path through the item list ends with a line boundary.
+function Test-MustEndWithBoundary([object[]]$items) {
+    if ($items.Count -eq 0) { return $false }
+    $last = $items[-1]
+    if ($last.Quant -eq '?' -or $last.Quant -eq '*') { return $false }
+    if ($last.Kind -eq 'token') {
+        if ($last.Name -eq 'NEWLINE') { return $true }
+        if ($script:endsWithNewline.ContainsKey($last.Name)) { return [bool]$script:endsWithNewline[$last.Name] }
+        return $false
+    }
+    return (Test-MustEndWithBoundary $last.Items)
+}
+
+# True when the item, if taken, necessarily ends with a line boundary.
+function Test-ItemEndsWithBoundary($item) {
+    if ($item.Kind -eq 'token') {
+        if ($item.Name -eq 'NEWLINE') { return $true }
+        if ($script:endsWithNewline.ContainsKey($item.Name)) { return [bool]$script:endsWithNewline[$item.Name] }
+        return $false
+    }
+    return (Test-MustEndWithBoundary $item.Items)
+}
+
+$script:parsedAlts = @{}
+foreach ($name in $productions.Keys) {
+    $body = ConvertTo-Checkable ($productions[$name] -join "`n")
+    $script:parsedAlts[$name] = @(foreach ($alt in (Split-AtTopLevelPipe $body)) { , (Parse-Alternative $alt) })
+}
+
 $endsWithNewline = @{}
 foreach ($name in $productions.Keys) { $endsWithNewline[$name] = $false }
 $changed = $true
@@ -319,16 +386,11 @@ while ($changed) {
     $changed = $false
     foreach ($name in $productions.Keys) {
         if ($endsWithNewline[$name]) { continue }
-        $body = ConvertTo-Checkable ($productions[$name] -join "`n")
         $allEnd = $true
-        foreach ($alt in (Get-Alternatives $body)) {
-            $tokens = @(Get-AlternativeTokens $alt)
-            if ($tokens.Count -eq 0) { $allEnd = $false; break }
-            $last = $tokens[-1]
-            if ($last.Optional) { $allEnd = $false; break }
-            if ($last.Name -eq 'NEWLINE') { continue }
-            if ($endsWithNewline.ContainsKey($last.Name) -and $endsWithNewline[$last.Name]) { continue }
-            $allEnd = $false; break
+        $alts = $script:parsedAlts[$name]
+        if ($alts.Count -eq 0) { $allEnd = $false }
+        foreach ($items in $alts) {
+            if (-not (Test-MustEndWithBoundary $items)) { $allEnd = $false; break }
         }
         if ($allEnd) { $endsWithNewline[$name] = $true; $changed = $true }
     }
@@ -336,14 +398,14 @@ while ($changed) {
 
 $doubleNewlines = @()
 foreach ($name in $productions.Keys) {
-    $body = ConvertTo-Checkable ($productions[$name] -join "`n")
-    foreach ($alt in (Get-Alternatives $body)) {
-        $tokens = @(Get-AlternativeTokens $alt)
-        for ($i = 0; $i -lt $tokens.Count - 1; $i++) {
-            if ($tokens[$i + 1].Name -eq 'NEWLINE' -and
-                $endsWithNewline.ContainsKey($tokens[$i].Name) -and
-                $endsWithNewline[$tokens[$i].Name]) {
-                $doubleNewlines += "$name consumes NEWLINE twice (after $($tokens[$i].Name))"
+    foreach ($items in $script:parsedAlts[$name]) {
+        for ($i = 0; $i -lt $items.Count - 1; $i++) {
+            $a = $items[$i]; $b = $items[$i + 1]
+            if (-not ($b.Kind -eq 'token' -and $b.Name -eq 'NEWLINE')) { continue }
+            if ($b.Quant -eq '?' -or $b.Quant -eq '*') { continue }
+            if (Test-ItemEndsWithBoundary $a) {
+                $label = if ($a.Kind -eq 'token') { $a.Name } else { 'a group' }
+                $doubleNewlines += "$name consumes NEWLINE twice (after $label)"
                 break
             }
         }
@@ -352,6 +414,37 @@ foreach ($name in $productions.Keys) {
 Write-Host "[9] Double line-boundary consumption problems: $($doubleNewlines.Count)"
 foreach ($d in $doubleNewlines) {
     Write-Host "    - $d"
+    $failures++
+}
+
+$unmodelled = @()
+foreach ($name in $productions.Keys) {
+    $raw = $productions[$name] -join "`n"
+    if ($raw -match '\{' -or $raw -match [string][char]0x27E6) { $unmodelled += $name }
+}
+Write-Host "[9] Productions using syntax this check does not model: $($unmodelled.Count)"
+foreach ($u in $unmodelled) { Write-Host "    - $u" }
+
+# 10. every statement form ends its logical line exactly once
+$lineForms = @('transition', 'binding', 'fact', 'queryStmt', 'actionStmt', 'directive', 'controlStmt')
+$lineProblems = @()
+foreach ($form in $lineForms) {
+    if (-not $productions.Contains($form)) { $lineProblems += "$form is not defined"; continue }
+    if (-not $endsWithNewline[$form]) {
+        $lineProblems += "$form does not necessarily end a logical line"
+        if ($form -eq 'actionStmt') {
+            foreach ($alt in $script:parsedAlts[$form]) {
+                if (-not (Test-MustEndWithBoundary $alt)) {
+                    $label = (@($alt | Where-Object { $_.Kind -eq 'token' } | ForEach-Object { $_.Name } | Select-Object -First 1))
+                    $lineProblems += "    action alternative beginning '$label' does not end a logical line"
+                }
+            }
+        }
+    }
+}
+Write-Host "[10] Statement line-termination problems: $($lineProblems.Count)"
+foreach ($p in $lineProblems) {
+    Write-Host "    - $p"
     $failures++
 }
 
