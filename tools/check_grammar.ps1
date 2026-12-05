@@ -11,7 +11,9 @@
 #      productions (`openStmt`, `retryStmt`, `useClause`, `attemptBranch`) are
 #      neither defined nor referenced;
 #   8. the grammar does not claim a determinism verification it has not performed,
-#      and it keeps S-673 in force.
+#      and it keeps S-673 in force;
+#   9. no production consumes a line boundary twice: a nonterminal that already
+#      ends in NEWLINE is never followed by an explicit NEWLINE (S-147, S-702).
 #
 # This is a static, textual check. It does not prove that the grammar is
 # unambiguous and it does not parse Natura source. A clean run means only that
@@ -280,6 +282,76 @@ foreach ($pattern in $requiredClaims) {
 Write-Host "[8] Determinism-claim problems: $($claimProblems.Count)"
 foreach ($p in $claimProblems) {
     Write-Host "    - $p"
+    $failures++
+}
+
+# 9. line-boundary consumption (S-147, S-702)
+function Get-Alternatives([string]$body) {
+    $alts = @(); $depth = 0; $cur = ''
+    foreach ($ch in $body.ToCharArray()) {
+        if ($ch -eq '(') { $depth++ }
+        elseif ($ch -eq ')') { $depth-- }
+        if ($ch -eq '|' -and $depth -eq 0) { $alts += $cur; $cur = '' }
+        else { $cur += $ch }
+    }
+    $alts += $cur
+    return $alts
+}
+
+function Get-AlternativeTokens([string]$alt) {
+    $tokens = @()
+    foreach ($m in [regex]::Matches($alt, '([A-Za-z][A-Za-z0-9_]*)\s*([?*+])?')) {
+        $mark = $m.Groups[2].Value
+        $tokens += [pscustomobject]@{
+            Name     = $m.Groups[1].Value
+            Optional = ($mark -eq '?' -or $mark -eq '*')
+        }
+    }
+    return $tokens
+}
+
+# A production "necessarily ends in NEWLINE" when every alternative's last token
+# is NEWLINE or a nonterminal that necessarily does. Computed to a fixpoint.
+$endsWithNewline = @{}
+foreach ($name in $productions.Keys) { $endsWithNewline[$name] = $false }
+$changed = $true
+while ($changed) {
+    $changed = $false
+    foreach ($name in $productions.Keys) {
+        if ($endsWithNewline[$name]) { continue }
+        $body = ConvertTo-Checkable ($productions[$name] -join "`n")
+        $allEnd = $true
+        foreach ($alt in (Get-Alternatives $body)) {
+            $tokens = @(Get-AlternativeTokens $alt)
+            if ($tokens.Count -eq 0) { $allEnd = $false; break }
+            $last = $tokens[-1]
+            if ($last.Optional) { $allEnd = $false; break }
+            if ($last.Name -eq 'NEWLINE') { continue }
+            if ($endsWithNewline.ContainsKey($last.Name) -and $endsWithNewline[$last.Name]) { continue }
+            $allEnd = $false; break
+        }
+        if ($allEnd) { $endsWithNewline[$name] = $true; $changed = $true }
+    }
+}
+
+$doubleNewlines = @()
+foreach ($name in $productions.Keys) {
+    $body = ConvertTo-Checkable ($productions[$name] -join "`n")
+    foreach ($alt in (Get-Alternatives $body)) {
+        $tokens = @(Get-AlternativeTokens $alt)
+        for ($i = 0; $i -lt $tokens.Count - 1; $i++) {
+            if ($tokens[$i + 1].Name -eq 'NEWLINE' -and
+                $endsWithNewline.ContainsKey($tokens[$i].Name) -and
+                $endsWithNewline[$tokens[$i].Name]) {
+                $doubleNewlines += "$name consumes NEWLINE twice (after $($tokens[$i].Name))"
+                break
+            }
+        }
+    }
+}
+Write-Host "[9] Double line-boundary consumption problems: $($doubleNewlines.Count)"
+foreach ($d in $doubleNewlines) {
+    Write-Host "    - $d"
     $failures++
 }
 

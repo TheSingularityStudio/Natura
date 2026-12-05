@@ -299,8 +299,9 @@ Retry 2 times, waiting 2 seconds.
 
 If the attempt fails with a NotFoundError
     Store the error of the attempt as the failure reason.
+    Send a notification to the operator with "A score was not found".
 Otherwise, if the attempt fails
-    Return an error explaining the problem.
+    Send a notification to the operator with "The average could not be computed".
 Otherwise
     Store the result of the attempt as the average score.
 The condition ends.
@@ -308,12 +309,24 @@ The condition ends.
 The attempt ends.
 ```
 
-`Retry` is a clause of the attempted action and is legal only immediately after the `Try to` line (S-694). `n`
-counts additional attempts, so `Retry 2 times` permits three executions in total, and `Retry 0 times` performs the
-action once (S-697). Each attempt re-executes only that one action (S-696). The failure branch runs once, after the
-last attempt, and `the error of the attempt` is the error of the last attempt (S-698, S-700). A wait is an exact
-`Duration` and requires the `Time` effect (S-701). There is no fallback clause: a value produced on failure is an
-ordinary statement of the branch (S-568 is withdrawn).
+`Retry` is a clause of the attempted action and is legal only immediately after the `Try to` line (S-694). Its
+`waiting` phrase is optional: `Retry ⟨n⟩ times.` and `Retry ⟨n⟩ times, waiting ⟨duration⟩.` are the two canonical
+forms, and omitting the phrase means no pause, not a default one (S-567, S-701). `n` counts additional attempts,
+so `Retry 2 times` permits three executions in total, and `Retry 0 times` performs the action once (S-697). The
+count is an integer literal; `Retry -1 times` is `NegativeRetry`, and a count that is not an integer literal does
+not derive (S-694, S-706). Each attempt re-executes only that one action (S-696). The failure branch runs once,
+after the last attempt, and `the error of the attempt` is the error of the last attempt (S-698, S-700).
+
+`the error of the attempt` is a read-only reference to the error object: it keeps the error's type, identity, and
+payload, and it is not a conversion to a value (S-703). `Store the error of the attempt as the ⟨name⟩.` binds that
+object, not a copy and not a converted value (S-704). The error object can be passed to a parameter declared with
+its error type; it can never become a task result and is never converted to `Text` implicitly (S-563).
+
+A narrowing chain is checked in a fixed order: feasibility first, so a branch naming a type the action cannot
+raise is `ImpossibleErrorTest`, then exhaustiveness, so a narrowing chain with no general failure branch is
+`IncompleteErrorHandling` (S-565, S-566, S-705). A wait is an exact `Duration` and requires the `Time` effect
+(S-701). There is no fallback clause: a value produced on failure is an ordinary statement of the branch (S-568 is
+withdrawn).
 
 `Cancelled` is not an error; it is tested with `If the attempt was cancelled` (S-569) and never causes a retry
 (S-698). A `Try` without a failure branch is rejected (S-310). Retry is not available to event handlers
@@ -380,8 +393,10 @@ Expect the report count is equal to 3, otherwise "three reports should be built"
 generics · `async`/`await` · locks · `goto` · `try`/`catch` keywords · `class`/`interface` · decorators ·
 string interpolation · dynamic loading · reflection · implicit unit conversion · implicit task invocation ·
 implicit event creation · implicit mutation · a fallback clause (`Use`, withdrawn in 0.5.1) · handler retry
-(withdrawn in 0.5.1) · block-level retry.
+(withdrawn in 0.5.1) · block-level retry · an implicit wait between attempts · an implicit error-to-value
+conversion.
 
-`Retry` exists in exactly one place: the clause of an attempted action inside `Try` (§19).
+`Retry` exists in exactly one place: the clause of an attempted action inside `Try` (§19). `the error of the
+attempt` is a reference to the error object, never a value converted from it (§19).
 
 

@@ -119,14 +119,25 @@ Decisions are numbered `D-nnn` in creation order and are never renumbered.
 | D-082 | `Expect` and `Retry` are *clause heads*, a third closed category. They are neither reserved heads (S-156) nor contextual words (S-157); a clause head outside its owner is `MisplacedClause`. | ADOPT | Avoids growing the closed reserved-head list (S-685, a major-version change) while keeping the diagnostic precise; both closed lists remain unchanged. |
 | D-083 | A retry wait is an exact `Duration`, requires the `Time` effect (unless a logical clock is pinned, as S-509 provides), suspends, and never advances a clock by itself. A logical clock reaches the deadline only when a time source advances it. | ADOPT (refines the review's default) | The review proposed that a wait advance the logical clock; that would contradict S-511's "advances only when the program advances it". Suspension plus an external time source keeps S-511 intact and remains deterministic for a test that advances the clock explicitly. The `Time`-effect exception mirrors S-509 exactly. |
 
-## Stage 7 — Verification performed
+## Stage 7 — 0.5.1 closure patch
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| D-084 | `the error of the attempt` is a read-only reference to the error object, and `Store the error of the attempt as the ⟨name⟩.` binds that object. The binding keeps the error's declared type, identity, payload, and raising site; it is neither a conversion (S-311, S-563) nor a copy, and it never makes the attempt successful. | ADOPT (P-02) | The S-309 illustration already used the form, while S-311 and S-563 forbid error-to-value conversion. Naming the reference and the binding as object operations makes the three ideas distinct — reference, ordinary result, explicit conversion — without touching the type system or `Store`'s general scoping (Q-036). |
+| D-085 | Error-test feasibility (S-565) is decided before exhaustiveness (S-566). An impossible test handles nothing, so it cannot make a chain exhaustive; the two findings are independent and may both be reported. | ADOPT (P-03) | The two diagnostics could both apply and no order was stated. Making the order semantic rather than a parser preference keeps S-580 (cascade suppression) and S-582 (output order) as the only general rules, so no second priority system exists. |
+| D-086 | The count slot of a `Retry` clause is a numeric-literal position: the sign belongs to the literal when it directly precedes a digit, so `Retry -1 times` reaches `NegativeRetry` rather than failing to derive. | ADOPT (P-04) | S-161 defines the sign as part of the literal, but lexical note 4 attached it to operand position, leaving the count slot undecided. Naming the position keeps one numeric-literal grammar instead of adding a second. |
+| D-087 | The `waiting` phrase is optional in every statement of the retry policy, and no wait occurs outside the gaps between attempts. | ADOPT (P-05) | S-701 already permitted omission while S-567 and S-694 wrote the phrase as if mandatory. One wording in all three rules removes the inconsistency without a new wait mechanism. |
+| D-088 | The explicit `NEWLINE` after the attempted action and its optional `Retry` clause is removed from `tryStmt`, and `check_grammar.ps1` gains a structural check for any production that consumes a line boundary twice. | ADOPT (P-01) | `actionStmt` and `retryClause` each end with `NEWLINE`, so the extra one demanded an empty line — a requirement S-147 makes meaningless. The check keeps the defect from returning. |
+
+## Stage 8 — Verification performed
 
 | Check | Method | Result |
 |---|---|---|
-| Rule identifier continuity | script over both documents | S-01 … S-702, no gaps, no duplicates |
-| Forward references | script over `S-nnn` mentions | every mention ≤ 702 and resolvable |
+| Rule identifier continuity | script over both documents | S-01 … S-706, no gaps, no duplicates |
+| Forward references | script over `S-nnn` mentions | every mention ≤ 706 and resolvable |
 | Grammar fences | manual review of `Natura_Formal_Grammar.md` | balanced |
-| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry |
+| Line-boundary consumption | `tools/check_grammar.ps1` check [9] | no production consumes `NEWLINE` twice; verified non-vacuous against two reintroduced defects |
+| Registry regeneration | `tools/build_registry.ps1` | reproduces the checked-in registry; two runs hash identically |
 | Examples | reviewed against canonical forms | consistent with the reference |
 
 

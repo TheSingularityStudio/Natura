@@ -1084,6 +1084,8 @@ Run the task Retry no times.
 ### T-141 — `Retry 1 times` succeeds on the second attempt · S-696, S-697, S-698 · runtime
 ```natura
 The divisor is 1.
+The success count is 0.
+The failure count is 0.
 
 Task: Divide after adjusting
 
@@ -1105,8 +1107,10 @@ Try to run the task Divide after adjusting.
 Retry 1 times.
 
 If the attempt fails
+    Increase the failure count by 1.
     Store the error of the attempt as the observed error.
 Otherwise
+    Increase the success count by 1.
     Store the result of the attempt as the observed value.
 The condition ends.
 
@@ -1114,14 +1118,16 @@ The attempt ends.
 
 Run the task Retry once.
 ```
-**Expect:** `accept`; the first attempt fails with a division error and the second produces `-10`. The
-`Otherwise` branch is taken, `observed value` is `-10`, and the failure branch is not executed (S-698 stops the
-sequence at the first success). The second attempt observes `divisor` as `0`, written by the failed first
-attempt, so the state change survives the retry (S-699).
+**Expect:** `accept`; the first attempt fails with a division error and the second produces `-10`, so `success count` is
+`1` and `failure count` is `0`. The `Otherwise` branch is taken and the failure branch is not executed (S-698 stops the
+sequence at the first success). The second attempt observes `divisor` as `0`, written by the failed first attempt, so
+the state change survives the retry (S-699). The observations are counters at the enclosing scope because a name
+bound inside a branch is not read after the branch here (Q-043).
 
-### T-142 — retries exhaust and the last attempt's error is observable · S-698, S-700 · runtime
+### T-142 — retries exhaust and the failure branch runs once · S-698, S-700 · runtime
 ```natura
 The attempts is 0.
+The failures is 0.
 
 Task: Fail every time
 
@@ -1143,6 +1149,7 @@ Try to run the task Fail every time.
 Retry 1 times.
 
 If the attempt fails
+    Increase the failures by 1.
     Store the error of the attempt as the observed error.
 Otherwise
     Store the result of the attempt as the observed value.
@@ -1152,8 +1159,10 @@ The attempt ends.
 
 Run the task Retry to exhaustion.
 ```
-**Expect:** `accept`; `attempts` is `2`; the failure branch runs; `observed error` is the error raised by the
-second and final attempt. The first attempt's error is neither aggregated nor observable (S-698).
+**Expect:** `accept`; `attempts` is `2`, `failures` is `1`, and the failure branch runs once. `the error of the attempt`
+denotes the error raised by the second and final attempt; the first attempt's error is neither aggregated nor
+observable (S-698). T-175 observes that fact through type narrowing, because 0.5 has no expression that compares two
+errors (Q-044).
 
 ### T-143 — only the attempted action is repeated · S-696, S-700 · runtime
 ```natura
@@ -1237,6 +1246,7 @@ the first attempt's notification is not withdrawn (S-323, S-576, S-699).
 ### T-145 — cancellation is not retried · S-569, S-698, S-700 · runtime
 ```natura
 The cancellation count is 0.
+The failure count is 0.
 
 The test clock is a logical clock.
 
@@ -1270,16 +1280,16 @@ Retry 3 times.
 If the attempt was cancelled
     Increase the cancellation count by 1.
 Otherwise, if the attempt fails
-    Store 1 as the failure seen.
+    Increase the failure count by 1.
 The condition ends.
 
 The attempt ends.
 
 Run the task Retry the wait.
 ```
-**Expect:** `accept`; the harness cancels the run during the first attempt's wait. `cancellation count` is `1`,
-no retry occurs (S-698, S-700), and `failure seen` is never bound because cancellation is not failure (S-322,
-S-569). The timer fires once, which is observable as a single cancellation point.
+**Expect:** `accept`; the harness cancels the run during the first attempt's wait. `cancellation count` is `1`, no
+retry occurs (S-698, S-700), and `failure count` stays `0` because cancellation is not failure (S-322, S-569). The
+timer fires once, which is observable as a single cancellation point.
 
 ### T-146 — a retry wait requires the `Time` effect · S-701, S-486 · invalid
 ```natura
@@ -1468,6 +1478,9 @@ The attempt ends.
 
 ### T-158 — a narrowing branch needs a fallthrough · S-566 · invalid
 ```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
 Task: Something
 
 The result is 1.
@@ -1481,7 +1494,9 @@ The condition ends.
 The attempt ends.
 ```
 **Expect:** `reject : IncompleteErrorHandling` — the remaining error types are not handled and there is no general
-branch.
+failure branch. Feasibility is decided before exhaustiveness (S-705): 0.5 declares no error surface for a task, so
+`NotFoundError` is not established as impossible, the test is treated as possible, and no `ImpossibleErrorTest` is
+reported on incomplete information (S-705, Q-042).
 
 ### T-159 — catching cancellation as an error is rejected · S-569 · invalid
 ```natura
@@ -1514,6 +1529,655 @@ Expect 1 is equal to 1, otherwise "one equals one".
 Expect 1 is equal to 1, otherwise "not in a test".
 ```
 **Expect:** `reject : MisplacedClause`.
+
+---
+
+## Part XXVI — Semantic and grammar closure patch 0.5.1 (S-309, S-311, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706)
+
+These tests exercise the closure patch: the single line terminator of `tryStmt`, the error object reference and
+its binding, the fixed diagnostic order for error tests, the numeric-literal position of the retry count, and the
+optional retry wait.
+
+### T-162 — `Try` without `Retry`, body on the next line · S-309, S-567 · valid
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; the failure branch begins on the line immediately after the attempted action, and no empty
+line is required (S-147). Before the closure patch this program did not derive (P-01).
+
+### T-163 — `Try` with `Retry`, body on the next line · S-567, S-696 · valid
+```natura
+Task: Something
+
+The result is 10 divided by 0.
+
+Task: Guarded with retry
+
+Try to run the task Something.
+Retry 1 times.
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; the clause ends its own line and the failure branch follows immediately.
+
+### T-164 — `Try` with `Retry` and several body statements · S-567, S-696, S-700 · runtime
+```natura
+The attempts is 0.
+
+Task: Something
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Increase the attempts by 1.
+
+The result is 10 divided by 0.
+
+Task: Guarded and counted
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Something.
+Retry 2 times.
+Increase the attempts by 10.
+If the attempt fails
+    Increase the attempts by 100.
+The condition ends.
+The attempt ends.
+
+Run the task Guarded and counted.
+```
+**Expect:** `accept`; `attempts` is `113` — three attempts (`3`), the statement after the clause once (`10`), and the
+failure branch once (`100`).
+
+### T-165 — a blank line after the attempted action is equivalent · S-147, S-309 · equivalent
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** both `accept`, identical IR — blank lines are insignificant (S-147, AX-3).
+
+### T-166 — no blank line anywhere after the attempted action · S-147, S-567 · valid
+```natura
+Task: Something
+The result is 1.
+Task: Guarded
+Try to run the task Something.
+Retry 0 times.
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; the program contains no empty line and no extra line terminator is demanded. This is the exact
+regression P-01 removed.
+
+### T-167 — the `Try` body still closes at its own end marker · S-309, S-392 · valid
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Nested closure
+
+Try to run the task Something.
+If the attempt fails
+    If 1 is equal to 1
+        Store 1 as the inner flag.
+    The condition ends.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; the inner end marker closes the nested conditional, the next closes the failure branch's
+conditional, and `The attempt ends.` closes the `Try` (S-392).
+
+### T-168 — the current error is bound in the failure branch · S-703, S-704 · valid
+```natura
+The observed failures is 0.
+
+Task: Might fail
+
+The result is 10 divided by 0.
+
+Task: Observe the failure
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Might fail.
+If the attempt fails
+    Store the error of the attempt as the failure reason.
+    Increase the observed failures by 1.
+The condition ends.
+The attempt ends.
+
+Run the task Observe the failure.
+```
+**Expect:** `accept`; `observed failures` is `1` and `the failure reason` denotes the error object itself (S-704). The
+binding is neither a conversion nor a copy.
+
+### T-169 — the bound error keeps its declared type · S-561, S-565, S-704 · type
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+The recorded causes is 0.
+The other failures is 0.
+
+Task: Might fail
+
+The result is 10 divided by 0.
+
+Task: Record the cause
+
+The input includes:
+    a cause, which is a NotFoundError
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Increase the recorded causes by 1.
+
+Task: Pass the cause
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Might fail.
+If the attempt fails with a NotFoundError
+    Store the error of the attempt as the failure cause.
+    Run the task Record the cause with the failure cause.
+Otherwise, if the attempt fails
+    Increase the other failures by 1.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; the narrowed reference has type `NotFoundError` and is accepted by a parameter of that type
+(S-704.2, S-704.3). A value of any other type would be `TypeMismatch`.
+
+### T-170 — two bindings of one error denote one error · S-562, S-704 · valid
+```natura
+The rebound errors is 0.
+
+Task: Might fail
+
+The result is 10 divided by 0.
+
+Task: Bind twice
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Might fail.
+If the attempt fails
+    Store the error of the attempt as the first error.
+    Store the error of the attempt as the second error.
+    Increase the rebound errors by 1.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; both names denote the one raised error — binding copies nothing and creates no new error
+(S-562, S-704.2). 0.5 has no expression that compares two errors, because `is the same as` is defined for entities
+(S-234) and an error is not an entity, so identity is stated normatively rather than observed (Q-044).
+
+### T-171 — the error is unavailable in a success branch · S-703 · reference
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+Retry 2 times.
+If the attempt fails
+    Store 1 as the fallback.
+Otherwise
+    Store the error of the attempt as the observed error.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : ResultNotAvailable` — a success branch has no error (S-703.1), including after a retry sequence.
+
+### T-172 — the error is unavailable in a cancellation branch · S-703 · reference
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt was cancelled
+    Store the error of the attempt as the cancellation cause.
+Otherwise, if the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : ResultNotAvailable` — a cancelled attempt has neither a result nor an error (S-322, S-569,
+S-703.1).
+
+### T-173 — an ordinary result is not an error · S-563, S-704 · type
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+Task: Something
+
+The result is 1.
+
+Task: Record the cause
+
+The input includes:
+    a cause, which is a NotFoundError
+
+The result is 1.
+
+Task: Confuse the result with an error
+
+Try to run the task Something.
+If the attempt fails
+    Store 1 as the fallback.
+Otherwise
+    Store the result of the attempt as the cause.
+    Run the task Record the cause with the cause.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : TypeMismatch` — `the result of the attempt` is an `Integer`, and an ordinary result value is not
+an error (S-563).
+
+### T-174 — an error is not implicitly converted to `Text` · S-530, S-703 · type
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+Task: Might fail
+
+The result is 10 divided by 0.
+
+Task: Describe the cause
+
+The input includes:
+    a message, which is Text
+
+The result is 1.
+
+Task: Treat the error as text
+
+Try to run the task Might fail.
+If the attempt fails with a NotFoundError
+    Store the error of the attempt as the failure cause.
+    Run the task Describe the cause with the failure cause.
+Otherwise, if the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : TypeMismatch` — an error is never converted implicitly to `Text` or to any other type
+(S-530, S-703.5).
+
+### T-175 — after retries the error is the last attempt's · S-698, S-703 · runtime
+```natura
+The phase is 1.
+The ones is [1].
+The first error seen is 0.
+The last error seen is 0.
+The other error seen is 0.
+
+Task: Fail differently
+
+Effects:
+    State modification:
+        Modify the program state.
+
+If the phase is equal to 1
+    Set the phase to 2.
+    Add "not a number" converted to Integer to the ones.
+Otherwise
+    Add the element at position 99 of [1, 2] to the ones.
+The condition ends.
+
+Task: Retry until exhausted
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Fail differently.
+Retry 1 times.
+
+If the attempt fails with a ConversionFailed
+    Increase the first error seen by 1.
+Otherwise, if the attempt fails with an IndexOutOfBounds
+    Increase the last error seen by 1.
+Otherwise, if the attempt fails
+    Increase the other error seen by 1.
+The condition ends.
+
+The attempt ends.
+
+Run the task Retry until exhausted.
+```
+**Expect:** `accept`; the first attempt fails with `ConversionFailed` after setting `phase`, the second fails with
+`IndexOutOfBounds`, and `last error seen` is `1` while `first error seen` and `other error seen` are `0`. Only the
+last attempt's error is observable (S-698, S-703). The first attempt's state change survives the retry (S-699).
+
+### T-176 — only `ImpossibleErrorTest` · S-565, S-705 · invalid
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails with a Text
+    Store 1 as the fallback.
+Otherwise, if the attempt fails
+    Store 0 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : ImpossibleErrorTest` — `Text` is not an error type, so the test cannot narrow the error
+reference (S-561, S-705.1). It is not `TypeMismatch`, and no `IncompleteErrorHandling` is reported because the chain
+ends in a general failure branch (S-566).
+
+### T-177 — only `IncompleteErrorHandling` · S-566, S-705 · invalid
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails with a NotFoundError
+    Store 1 as the not found flag.
+Otherwise, if the attempt fails with a PermissionDenied
+    Store 1 as the denied flag.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : IncompleteErrorHandling` — both tests name error types, so feasibility is not established as
+false (S-705.3), and the chain has no general failure branch (S-566).
+
+### T-178 — both diagnostics on one chain · S-565, S-566, S-705 · invalid
+```natura
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails with a Text
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : ImpossibleErrorTest and IncompleteErrorHandling` — the impossible test handles nothing, so the
+remaining errors are unhandled and there is no general failure branch (S-705.1, S-705.2, S-705.4). The two findings
+are independent, not a cascade (S-580), and are ordered by position then code (S-582).
+
+### T-179 — repairing the impossible test leaves `IncompleteErrorHandling` · S-566, S-705 · invalid
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails with a NotFoundError
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : IncompleteErrorHandling` only — the repaired test is feasible, and the chain still has no
+general failure branch (S-705.4).
+
+### T-180 — a complete chain produces neither diagnostic · S-565, S-566, S-705 · valid
+```natura
+A NotFoundError is an error with:
+    a key, which is Text
+
+Task: Something
+
+The result is 1.
+
+Task: Guarded
+
+Try to run the task Something.
+If the attempt fails with a NotFoundError
+    Store 1 as the not found flag.
+Otherwise, if the attempt fails
+    Store 1 as the other flag.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `accept`; every test is feasible and the chain ends in a general failure branch.
+
+### T-181 — `Retry 12 times` performs thirteen attempts · S-697, S-706 · runtime
+```natura
+The attempts is 0.
+The failures is 0.
+
+Task: Fail always
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Increase the attempts by 1.
+
+The result is 10 divided by 0.
+
+Task: Retry twelve times
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Try to run the task Fail always.
+Retry 12 times.
+
+If the attempt fails
+    Increase the failures by 1.
+The condition ends.
+
+The attempt ends.
+
+Run the task Retry twelve times.
+```
+**Expect:** `accept`; `attempts` is `13` (one initial attempt plus twelve retries) and `failures` is `1` (S-697,
+S-706). T-140 covers `Retry 0 times`, T-141 `Retry 1 times`, T-150 `Retry -1 times`, and T-151 a non-literal count.
+
+### T-182 — a non-integer retry count does not derive · S-706 · invalid
+```natura
+Task: Something
+
+The result is 10 divided by 0.
+
+Task: Guarded
+
+Try to run the task Something.
+Retry 1.5 times.
+
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : UnclassifiableStatement` — the count slot accepts `intLit` only, and `1.5` is a `decLit`
+(S-706.4, S-702).
+
+### T-183 — the sign belongs to the literal, not to a subtraction · S-452, S-706 · invalid
+```natura
+Task: Something
+
+The result is 10 divided by 0.
+
+Task: Guarded
+
+Try to run the task Something.
+Retry 1 - 1 times.
+
+If the attempt fails
+    Store 1 as the fallback.
+The condition ends.
+The attempt ends.
+```
+**Expect:** `reject : UnclassifiableStatement` — in the count slot the sign attaches only when `-` directly precedes
+a digit (S-706.2), so `1 - 1` is not an `intLit` and the clause does not derive (S-706.4). T-150 is the contrast:
+`Retry -1 times` is one literal and is rejected as `NegativeRetry`.
+
+### T-184 — no implicit wait · S-511, S-701 · runtime
+```natura
+The test clock is a logical clock.
+The phase is 1.
+The ones is [1].
+The successes is 0.
+The failures is 0.
+
+Task: Fail once then succeed
+
+Effects:
+    State modification:
+        Modify the program state.
+
+If the phase is equal to 1
+    Set the phase to 2.
+    Add the element at position 99 of [1, 2] to the ones.
+The condition ends.
+
+The result is 1.
+
+Task: Retry without waiting
+
+Effects:
+    State modification:
+        Modify the program state.
+
+Use the clock the test clock.
+
+Try to run the task Fail once then succeed.
+Retry 1 times.
+
+If the attempt fails
+    Increase the failures by 1.
+Otherwise
+    Increase the successes by 1.
+The condition ends.
+
+The attempt ends.
+
+Run the task Retry without waiting.
+```
+**Expect:** `accept`; `successes` is `1`, `failures` is `0`, and the run finishes **without the harness advancing the
+clock**. `Retry 1 times.` has no wait (S-567, S-701), so no attempt suspends; a hidden wait would leave the pinned
+logical clock unadvanced and the program unfinished (S-511).
+
+### T-185 — the wait occurs exactly between attempts · S-700, S-701 · runtime
+```natura
+The test clock is a logical clock.
+The phase is 1.
+The ones is [1].
+The successes is 0.
+The failures is 0.
+
+Task: Fail twice then succeed
+
+Effects:
+    State modification:
+        Modify the program state.
+
+If the phase is equal to 1
+    Set the phase to 2.
+    Add the element at position 99 of [1, 2] to the ones.
+Otherwise, if the phase is equal to 2
+    Set the phase to 3.
+    Add the element at position 99 of [1, 2] to the ones.
+The condition ends.
+
+The result is 1.
+
+Task: Retry with waits
+
+Effects:
+    Time:
+        Read the clock.
+    State modification:
+        Modify the program state.
+
+Use the clock the test clock.
+
+Try to run the task Fail twice then succeed.
+Retry 2 times, waiting 2 seconds.
+
+If the attempt fails
+    Increase the failures by 1.
+Otherwise
+    Increase the successes by 1.
+The condition ends.
+
+The attempt ends.
+
+Run the task Retry with waits.
+```
+**Expect:** `accept`; `successes` is `1` and `failures` is `0`. The sequence requests exactly **two** waits — one
+between attempts 1 and 2 and one between attempts 2 and 3 — and never before attempt 1 or after the successful third
+attempt (S-700, S-701). The harness advances the pinned clock by `2 seconds` twice; the wait itself never advances it
+(S-511).
 
 ---
 
@@ -1574,7 +2238,7 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XII — Time | S-501 … S-520 | T-098 … T-100 | covered |
 | XIII — Types | S-521 … S-538 | T-110 … T-113 | covered |
 | XIV — Scope | S-539 … S-559 | T-114 … T-116 | covered |
-| XV — Errors | S-560 … S-582 | T-117, T-091, T-061, T-130 … T-133, T-140 … T-151, T-155 … T-159 | covered |
+| XV — Errors | S-560 … S-582 | T-117, T-091, T-061, T-130 … T-133, T-140 … T-151, T-155 … T-159, T-168 … T-180 | covered |
 | XVI — Effects | S-583 … S-599 | T-118 … T-120 | covered |
 | XVII — Concurrency | S-600 … S-612 | T-121, T-122 | covered |
 | XVIII — Memory | S-613 … S-623 | T-051 (borrow semantics), T-034 (lifetime) | partial |
@@ -1585,11 +2249,18 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XXIII — Conformance | S-671 … S-680 | this suite | covered |
 | XXIV — Versioning | S-681 … S-691 | requires two compiler versions | deferred |
 | XXV — Semantic patch 0.5.1 | S-489, S-567, S-568, S-692 … S-702 | T-130 … T-161 | covered |
+| XXVI — Semantic and grammar closure patch 0.5.1 | S-147, S-309, S-311, S-452, S-511, S-530, S-561, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706 | T-162 … T-185 | covered |
 
 **Untested and therefore blocking for a 1.0 release** (recorded per S-676): S-613 … S-623 in full
 (no allocator-level observable exists yet), S-638 … S-650 (library surface is specified but not enumerated),
 S-681 … S-691 (needs a second released version to test compatibility against), and S-324, S-325 and S-570 (a
 resource limit has no surface form in 0.5, so `ResourceExhausted` cannot be triggered deterministically).
+
+**Limits of the XXVI tests**, recorded so that no coverage claim is overstated. T-170 states error identity
+normatively because no expression compares two errors (Q-044). T-176, T-178 and T-179 decide feasibility only for a
+type that cannot be an error, because 0.5 declares no error surface for a task (Q-042). T-141 and T-142 observe
+their results through enclosing counters rather than through a branch-local binding, because branch-level visibility
+of a `Store` is only derivable, not stated (Q-043). None of the three gaps is hidden by a test expectation.
 
 
 

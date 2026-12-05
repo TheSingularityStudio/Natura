@@ -85,8 +85,10 @@ docComment     = '##' ? any char except NEWLINE ?*     (* attaches to next decla
 2. `dateLit`, `timeLit`, `instantLit` are recognized before `intLit`/`decLit` by longest match, and only when
    the full shape is present; otherwise the input is lexed as numbers and will not parse as a date.
 3. A quantity literal requires the unit word to follow immediately after one space.
-4. `-` is part of a numeric literal only when it directly precedes a digit and is in operand position;
-   otherwise it is the subtraction operator (S-452).
+4. `-` is part of a numeric literal only when it directly precedes a digit and the position is a
+   *numeric-literal position* — an expression operand position or the count slot of `retryClause`
+   (S-452, S-706); otherwise it is the subtraction operator. There is one numeric-literal grammar; a
+   numeric-literal position does not create a second one.
 5. `_` separators may not be adjacent and may not end a literal; violations are `InvalidNumber`.
 
 ## 2. Types
@@ -359,7 +361,7 @@ iterationStmt  = 'for' 'each' ⟨NAME⟩ ( 'at' 'position' ⟨NAME⟩ )? 'in' ex
                | 'repeat' expr 'times' NEWLINE statement* endMarker             (* S-412 *)
                | 'while' conditionExpr NEWLINE statement* endMarker             (* S-413 *)
                | 'repeat' 'until' conditionExpr NEWLINE statement* endMarker    (* S-413 *)
-tryStmt        = 'try' 'to' actionStmt retryClause? NEWLINE statement* endMarker   (* S-309, S-310, S-567 *)
+tryStmt        = 'try' 'to' actionStmt retryClause? statement* endMarker        (* S-309, S-310, S-567, S-696 *)
 returnStmt     = 'return' expr? '.'? NEWLINE                                    (* S-402 *)
 stopStmt       = 'stop' 'the' ⟨NAME⟩ '.'? NEWLINE                               (* S-403 *)
 skipStmt       = 'skip' 'to' 'the' 'next' ⟨NAME⟩ '.'? NEWLINE                   (* S-415 *)
@@ -424,7 +426,7 @@ cancelStmt     = 'cancel' 'the' 'task' ⟨NAME⟩ '.'? NEWLINE                  
    A clause is not a statement: it has no S-174 category and is reachable only
    from the construct that owns it. `Use` was withdrawn in 0.5.1 (S-695). *)
 retryClause    = 'retry' intLit 'times'
-                 ( ',' 'waiting' expr ( 'between' 'attempts' )? )? '.'? NEWLINE  (* S-567, S-694, S-697, S-701 *)
+                 ( ',' 'waiting' expr ( 'between' 'attempts' )? )? '.'? NEWLINE  (* S-567, S-694, S-697, S-701, S-706 *)
 
 (* ---- directive (category 7) ---- *)
 directive      = exportDirective | cacheDirective | evaluateDirective
@@ -462,8 +464,11 @@ cacheExpiryDirective = 'the' 'cached' 'result' 'expires' 'after' expr '.'? NEWLI
    inside a test declaration, it changes no program state, and its failure affects the test result only.
 9. `retryClause` belongs to an attempt only: immediately after the attempted action of `tryStmt` (S-567, S-694).
    It declares a bounded policy, not an operation, so it is not classified as Action and S-174 names no `Retry`
-   head. The count is `intLit`, because S-697 fixes it at entry, and a negative count is `NegativeRetry`. A
-   `Retry` after an event trigger is `MisplacedClause`: handler retry is withdrawn (S-489).
+   head. The count is `intLit`, because S-697 fixes it at entry, and the count slot is a numeric-literal position
+   (S-706), so `-1` lexes as one `intLit` and a negative count is `NegativeRetry`. The `waiting` phrase is
+   optional (S-701). A `Retry` after an event trigger is `MisplacedClause`: handler retry is withdrawn (S-489).
+   `tryStmt` takes the line terminator of `actionStmt` and of `retryClause` as they are; it does not require a
+   second one, so the first body statement may begin on the very next line (S-147).
 10. `Use` has no production in 0.5.1 (S-695 withdrawn). `useClause` and `attemptBranch` were removed; a failure
     branch is `statement*`. A line beginning with `use` derives only as the clock directive `Use the clock
     ⟨NAME⟩.` (S-512); any other such line is `UnclassifiableStatement`.
@@ -474,7 +479,8 @@ cacheExpiryDirective = 'the' 'cached' 'result' 'expires' 'after' expr '.'? NEWLI
 12. `matchExpr` is one construct with two uses (S-395 as a statement, S-398 as a value). It is the single
     production for the surface `Match …`, so no line has two derivations.
 13. `retryClause` accepts any `expr` after `waiting`; the value must be an exact `Duration` (S-701). The type
-    requirement is semantic so that the delay expression keeps one derivation.
+    requirement is semantic so that the delay expression keeps one derivation. The optional phrase
+    `between attempts` states the position the wait already has and adds no meaning (S-701).
 
 ## 5. Expressions
 
@@ -596,7 +602,8 @@ predicate   = expr                                  (* must have type Boolean, S
    left to a guess.
 8. `conditionExpr` keeps `While the attempt fails` and `Repeat until the attempt fails` derivable inside a
    `Try`, and `ifStmt` has a dedicated attempt-test alternative (§4) so that a failure branch can test the
-   attempt. An attempt test is not a value and may not appear in operand position.
+   attempt. An attempt test is not a value and may not appear in operand position. The `error` form of
+   `attemptExpr` is a read-only reference to the attempt's error object, not a conversion (S-703, S-704).
 9. `timeExpr` and `qualifiedRef` cover the two value forms the specification states literally: a zoned calendar
    conversion (S-503) and a module-qualified foreign declaration (S-629).
 10. Pronouns (S-551) are resolved semantically; they are not yet a production of `primary`. That gap is recorded
@@ -670,7 +677,7 @@ guess (S-674).
 | A control construct is not closed | `UnclosedStructure` |
 | An end marker names the wrong structure | `MisplacedEndMarker` |
 | `otherwise` with no open conditional | `MisplacedOtherwise` |
-| A clause (`Expect`, `Retry`, `Use`) outside its owning construct | `MisplacedClause` |
+| A clause (`Expect`, `Retry`) outside its owning construct | `MisplacedClause` |
 | A name exceeds S-153 | `NameTooLong` |
 | Two resolutions tie | `AmbiguousName` |
 | A trailing `,` in a literal | `TrailingComma` |

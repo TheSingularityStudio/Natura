@@ -1,6 +1,6 @@
 # Natura Language Specification 0.5
 
-**Version:** 0.5.1 (semantic patch of 0.5 — see §0.7)
+**Version:** 0.5.1 (semantic patch of 0.5 — see §0.7; closure patch — see §0.8)
 **Supersedes:** 0.4 (Collection Update) — see §0.5 for the change summary
 **Status:** Normative, with explicitly marked reservations
 **Language of the specification:** English
@@ -92,6 +92,21 @@ completes a third. It adds no statement category and changes no other meaning (S
 | Clause set reduced | Amendment | S-174 and S-692 name `Expect` and `Retry` only (R-16). |
 | Clause heads classified | New rule | S-702 makes `Expect`/`Retry` a third closed category; S-156 and S-157 are unchanged (D-082, R-18). |
 | `Withdrawn` status | Process | A rule withdrawn before release keeps its identifier and is marked `Withdrawn` (§0.2, D-081). |
+
+### 0.8 Revision 0.5.1 — closure patch
+
+The closure patch is the second half of 0.5.1. It resolves five defects found by cross-review of the semantic
+patch: a grammar defect (P-01), two semantic gaps (P-02, P-03), a lexical gap (P-04), and an inconsistency
+between three rules (P-05). It is a patch revision (S-682): it adds no statement category, changes no other
+meaning, and keeps every confirmed decision D-001 … D-083 (S-684, S-691).
+
+| Fix | Change | Kind | Detail |
+|---|---|---|---|
+| P-01 | Line terminator consumed once | Grammar | `tryStmt` no longer requires a second `NEWLINE` after the attempted action or its `Retry` clause. The first body statement may begin on the next line (S-147, R-20). |
+| P-02 | Error object reference and binding | New rules | `the error of the attempt` is a read-only reference to the error object, and a `Store` of it binds that object, not a converted value (S-703, S-704; R-21). S-309, S-311 and S-563 are aligned. |
+| P-03 | Diagnostic order | New rule | Feasibility (S-565) is decided before exhaustiveness (S-566); an impossible test handles nothing, so both findings can be reported (S-705; R-22). |
+| P-04 | Retry count lexing | New rule | The count slot is a numeric-literal position, so `-1` lexes as one integer literal and reaches `NegativeRetry` (S-706; R-23). |
+| P-05 | Retry wait is optional everywhere | Amendment | S-567, S-694 and S-701 state the same policy in the same words: no wait unless written, and no wait outside the gaps between attempts (R-24). |
 
 ---
 
@@ -1108,7 +1123,8 @@ The attempt ends.
 The attempted action is an Action of the closed S-174 set — the form `Try to ⟨action⟩`, never an
 arbitrary verb phrase (S-174, S-309). `the attempt` denotes the outcome; `the result of the
 attempt` is available only on success and `the error of the attempt` only on failure. Reading the
-wrong one is `ResultNotAvailable`.
+wrong one is `ResultNotAvailable`. The binding in the illustration stores the error object itself
+(S-703, S-704): it is a reference to that error, not a conversion to a value and not a copy.
 
 **S-310 — Recovery is program text.** Recovery behaviour is part of the program and is never
 improvised by a model at runtime (S-53 preserved). A `Try` block with no failure branch is
@@ -1116,6 +1132,8 @@ improvised by a model at runtime (S-53 preserved). A `Try` block with no failure
 
 **S-311 — Errors are not values.** An error has its own identity and type and is never treated as a
 result (S-55 preserved). Converting an error to a value requires explicit construction (Part XV).
+Binding the error object itself is not a conversion and is not a value derived from the error
+(S-703, S-704).
 
 **S-312 — Recovery determinism.** Given the same error, inputs, program, and state, recovery takes
 the same path (S-56 preserved). A recovery branch that inspects a clock or a random source must
@@ -2463,23 +2481,29 @@ Two errors with the same message are different errors (S-55 preserved).
 
 **S-563 — Errors are not results.** An error is never returned as a normal value. A program wanting a
 value-or-error result declares an optional result plus an error channel, or uses the standard library's
-`Outcome` type. There is no implicit error-to-value conversion anywhere (S-311).
+`Outcome` type. There is no implicit error-to-value conversion anywhere (S-311). Referencing or binding the
+error object itself (S-703, S-704) is neither a return nor a conversion: the error keeps its own type and
+identity, and it becomes no task's result (S-302).
 
 **S-564 — Propagation default.** An unhandled error propagates outward and stops the current computation
 (S-307, S-308 preserved). Handling is always written.
 
 **S-565 — Handling form.** Handling uses `Try` (S-309). The failure branch may test the error:
 `If the attempt fails with a NotFoundError` narrows `the error of the attempt` to that type. A failure branch
-naming a type the attempt cannot raise is `ImpossibleErrorTest`.
+naming a type the attempt cannot raise is `ImpossibleErrorTest`. This feasibility judgement is the first of
+the two checks of S-705.
 
 **S-566 — Exhaustive handling.** Where the failure branch narrows, the enclosing conditional must handle the
-remaining error types or fall through to a general branch. A narrowing chain with neither is
-`IncompleteErrorHandling`.
+remaining error types or fall through to a general failure branch — `Otherwise, if the attempt fails` with no
+narrowing test. A narrowing chain with neither is `IncompleteErrorHandling`. A success `Otherwise` branch is not a
+general failure branch: it runs only when no error occurred, so it handles no error. Exhaustiveness is judged after
+feasibility, and only over the tests that pass it (S-705).
 
-**S-567 — Retry.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declares a retry policy for the attempted action of a
-`Try`. `⟨n⟩` counts additional attempts, so at most `⟨n⟩ + 1` attempts are made, and the count is fixed at entry,
-so a retry sequence always terminates (S-697). The execution model is S-696 … S-701. Retry is not available to
-event handlers (S-489 is withdrawn).
+**S-567 — Retry.** `Retry ⟨n⟩ times.` and `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declare a retry policy for the
+attempted action of a `Try`. The `waiting` phrase is optional; when it is absent the next attempt begins as soon
+as the previous one ends, and there is no implicit wait (S-701). `⟨n⟩` counts additional attempts, so at most
+`⟨n⟩ + 1` attempts are made, and the count is fixed at entry, so a retry sequence always terminates (S-697,
+S-706). The execution model is S-696 … S-701. Retry is not available to event handlers (S-489 is withdrawn).
 
 **S-568 — Fallback.**
 *Status: Withdrawn in 0.5.1 (D-078). Not part of the language.*
@@ -3084,14 +3108,15 @@ declaration and of nothing else:
 5. its failure determines only the test result and never changes the execution of the program under test
    (S-649).
 
-**S-694 — Retry policy.** `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declares a bounded retry policy; it does not
-perform an operation (S-567). It is a body clause (S-692), legal in exactly one position: immediately after the
-attempted action of a `Try`, where it governs that attempt (S-567, S-696). It is not classified as Action: S-174
-names no `Retry` head, and the policy is fixed at entry rather than evaluated at a point in the statement stream.
-`⟨n⟩` is an integer literal, so the count cannot depend on run-time state; a count that is not an integer literal
-does not derive as a clause. Because the count is always a literal, 0.5.1 has no unbounded retry form, and the
-`UnboundedRetry` diagnostic is withdrawn with S-489. A `Retry` in any other position, including immediately after
-an event trigger, is `MisplacedClause` (S-702).
+**S-694 — Retry policy.** `Retry ⟨n⟩ times.` and `Retry ⟨n⟩ times, waiting ⟨duration⟩.` declare a bounded retry
+policy; neither performs an operation (S-567). The clause is a body clause (S-692), legal in exactly one position:
+immediately after the attempted action of a `Try`, where it governs that attempt (S-567, S-696). It is not
+classified as Action: S-174 names no `Retry` head, and the policy is fixed at entry rather than evaluated at a
+point in the statement stream. `⟨n⟩` is an integer literal taken in a numeric-literal position (S-161, S-706), so
+the count cannot depend on run-time state; a count that is not an integer literal does not derive as a clause.
+Because the count is always a literal, 0.5.1 has no unbounded retry form, and the `UnboundedRetry` diagnostic is
+withdrawn with S-489. The `waiting` phrase is optional, and its absence means no wait (S-701). A `Retry` in any
+other position, including immediately after an event trigger, is `MisplacedClause` (S-702).
 
 **S-695 — Fallback value.**
 *Status: Withdrawn in 0.5.1 (D-078). Not part of the language.*
@@ -3117,7 +3142,8 @@ a general block-level repetition; repeated statements are expressed with `Repeat
 **S-697 — Retry counting.** `⟨n⟩` counts additional attempts. The sequence makes one initial attempt and then at
 most `⟨n⟩` further attempts, so the total is at most `⟨n⟩ + 1`. `Retry 0 times` performs the action once and never
 retries. The count is fixed when the `Try` is entered, so it cannot depend on run-time state (S-694) and the
-sequence always terminates. A negative count is `NegativeRetry`.
+sequence always terminates. The count literal is lexed in a numeric-literal position, so its sign belongs to the
+literal (S-706); a negative count is `NegativeRetry`.
 
 **S-698 — Retry outcome.** An attempt succeeds or fails as S-309 defines for the action. A retry happens only
 when an attempt fails with an error. Success ends the sequence immediately and the `Otherwise` branch is taken.
@@ -3140,15 +3166,17 @@ permitted by `⟨n⟩` are used. The failure branch runs exactly once, after the
 execution never restarts the sequence. `Stop the attempt.` (S-403) exits the `Try` and ends the sequence.
 
 **S-701 — Retry wait.** `waiting ⟨duration⟩` is the interval between one attempt's end and the next attempt's
-start. It is never applied before the first attempt, never after the last attempt, and never when the clause omits
-it: there is no implicit wait. The value must be an exact `Duration` (S-184); a calendar duration is
-`CalendarContextRequired` (S-184) and a value of another type is `TypeMismatch`. A wait suspends the `Try` until
-its deadline. It is a timed operation and therefore requires the `Time` effect (S-509, S-518), except when the
-enclosing declaration pins a logical clock (S-512), exactly as S-509 provides for a clock read; it is
-cancellation-aware (S-321). A wait never advances a clock by itself (S-511): the deadline is measured on the
-governing clock — the system clock by default, or the pinned clock under S-512 — and a logical clock reaches a
-deadline only when a time source advances it (S-511, S-515). A deterministic test therefore advances the pinned
-logical clock explicitly.
+start. The phrase `between attempts` may follow it; it names the position the wait already has and adds no
+meaning. A wait is never applied before the first attempt, never after the last attempt, and never after a
+success or a cancellation, because the sequence has ended (S-700). When the clause omits the phrase there is no
+wait at all: there is no implicit pause and no default interval. The value must be an exact `Duration` (S-184); a
+calendar duration is `CalendarContextRequired` (S-184) and a value of another type is `TypeMismatch`. A wait
+suspends the `Try` until its deadline. It is a timed operation and therefore requires the `Time` effect (S-509,
+S-518), except when the enclosing declaration pins a logical clock (S-512), exactly as S-509 provides for a clock
+read; it is cancellation-aware (S-321). A wait never advances a clock by itself (S-511): the deadline is measured
+on the governing clock — the system clock by default, or the pinned clock under S-512 — and a logical clock
+reaches a deadline only when a time source advances it (S-511, S-515). A deterministic test therefore advances
+the pinned logical clock explicitly.
 
 **S-702 — Clause heads.** `Expect` and `Retry` are *clause heads*: words that begin a body clause only in the
 construct that owns the clause (S-692). They form a third closed category. They are not reserved heads under
@@ -3157,6 +3185,98 @@ a clause head and that is not inside the owning construct is `MisplacedClause`, 
 (S-175) and not `AmbiguousStatement`; a line whose first word is a clause head inside the owning construct but
 whose remainder does not derive as that clause is `UnclassifiableStatement`. Head recognition applies only to the
 first word of a logical line, so the word may still appear inside a name (`the retry count`).
+
+## 96. Error references and diagnostic order
+
+These four rules were added by the 0.5.1 closure patch (S-680; revision entries R-21 … R-23). S-703 and S-704
+belong to the error material of Part XV, S-705 to its diagnostics section, and S-706 to the literal material of
+Part I; they are placed here so that rule numbers stay in document order. S-703 and S-704 make explicit what
+S-309, S-311 and S-563 already require; S-705 orders two checks that already exist; S-706 names one position in
+the single literal grammar. None of them changes the meaning of an existing rule (S-691).
+
+**S-703 — Error reference.** `the error of the attempt` denotes the error object raised by the current attempt.
+It is the error itself — not a copy, and not a value derived from it:
+
+1. It is available only while a failure branch of its `Try` is executing (S-309). Reading it in a success
+   branch, in a cancellation branch, or outside the `Try` is `ResultNotAvailable`: on success there is no error,
+   and a cancelled attempt has neither a result nor an error (S-322, S-569).
+2. Its type is the error's declared type (S-561). A failure test that names a type narrows it to that type
+   within the branch (S-565); without a narrowing test it has the attempt's error type, which 0.5 has no name
+   for, so it can be bound (S-704) but not used where a specific error type is expected (S-529, Q-042).
+3. It preserves the error's identity, payload, and raising site (S-562). The reference is read-only: no statement
+   form in 0.5 targets an error for mutation, and an error is never edited in place.
+4. Evaluating it is **not** an error-to-value conversion (S-311, S-563). It does not make the error a result,
+   does not make `the result of the attempt` available, and does not change propagation (S-564).
+5. No implicit conversion exists from an error to `Text` or to any other type (S-530, S-533). A conversion is
+   always written explicitly (S-311).
+
+S-563 keeps three things apart, and this rule keeps them apart too: an **error object reference** is the error
+itself (this rule and S-704); an **ordinary result value** is what a successful task returns (S-302 … S-305); an
+**explicit error-to-value conversion** is a written conversion, and nothing else (S-311).
+
+**S-704 — Error-typed binding.** `Store the error of the attempt as the ⟨name⟩.` (S-300) binds the error object:
+
+1. The name denotes the error object, not a value derived from it. The binding is not a conversion (S-703) and
+   changes no outcome: the attempt still failed, the failure branch still runs, and propagation is unaffected
+   (S-564, S-698).
+2. The name has the type of the reference — the error's declared type (S-561), narrowed by the enclosing failure
+   test (S-565) — and it preserves the error's identity, payload, and raising site (S-562). Two names bound to
+   one error denote one error.
+3. A bound error may be passed to a parameter whose declared type is the reference's type — in practice an error
+   type named by the enclosing failure test (S-703.2). Passing it passes the error object itself; this is not a
+   return and not a conversion (S-563).
+4. The binding is an ordinary `Store` in every other respect: it is introduced at its line, and its visibility
+   and lifetime are those of the enclosing scope under S-300, S-540, S-544 and S-549. This rule changes neither
+   `Store`'s scoping nor the rebinding question (Q-036).
+5. A bound error is not a result: it may not be the result of a task (S-302, S-563), and no conversion from it
+   exists (S-703). No expression compares two errors; `is the same as` is defined for entities (S-234), and an
+   error is not an entity (Q-044).
+
+The pattern is therefore: **reference** the error object (S-703), **bind** it when a name is wanted (this rule),
+and **convert** it only explicitly (S-311). None of the three changes the outcome of the attempt.
+
+**S-705 — Diagnostic order for error tests and exhaustiveness.** Two checks govern a narrowing failure chain:
+feasibility (S-565) and exhaustiveness (S-566). Their order is normative, not an implementation preference:
+
+1. **Feasibility is decided first.** Every error test is judged against the attempted action before any
+   exhaustiveness judgement is made. A test naming a type the action cannot raise is `ImpossibleErrorTest`
+   (S-565). A test naming a type that is not an error type at all (S-561) is also `ImpossibleErrorTest` and not
+   `TypeMismatch`: the feasibility judgement covers whether the test can narrow the error reference at all. A
+   test naming `Cancelled` is `CancellationMisuse` (S-569), decided before this check, because cancellation is
+   not an error.
+2. **An impossible test handles nothing.** A branch that cannot be taken removes no error from the remaining
+   set, so it does not make the chain exhaustive. This is why the two checks are ordered: the handled set that
+   S-566 uses contains only the tests that pass feasibility.
+3. **Exhaustiveness is decided second.** S-566's test is applied to the feasible set: a chain is exhaustive if
+   its narrowed failure branches handle every remaining error type or if it ends in a general failure branch,
+   `Otherwise, if the attempt fails` (S-566). Where the rules in force for an action state the complete set of
+   errors it can raise, a test outside that set is `ImpossibleErrorTest`. Where they do not — 0.5 declares no
+   error surface for a task, so an invocation's raisable set is not enumerated — feasibility is not established,
+   the test is treated as possible, and no `ImpossibleErrorTest` is reported on incomplete information (AX-4;
+   Q-042).
+4. **Multiple findings.** The two findings rest on different conditions, so one chain can produce both. They are
+   independent errors, not a cascade, and both are reported (S-580). When the impossible test is repaired, the
+   exhaustiveness judgement is made again on the repaired tests; a chain that still leaves an error unhandled
+   still reports `IncompleteErrorHandling`.
+5. **No second priority system.** This rule orders two checks and states what counts as handled. It does not
+   reorder output: the reported set is ordered by source position and then by code (S-582), and cascade
+   suppression remains S-580's.
+
+**S-706 — Numeric-literal positions.** The count of a `Retry` clause is written in a *numeric-literal position*.
+The position decides whether a leading `-` belongs to the literal or is the subtraction operator (S-452):
+
+1. The numeric-literal positions are expression operand positions and the count slot of a `Retry` clause. A slot
+   that accepts an `intLit` but is neither — a cardinality clause, a recurrence period — is unchanged by this
+   rule and does not become a sign-attachment position.
+2. In a numeric-literal position the sign belongs to the literal when `-` directly precedes a digit with no
+   intervening space: `Retry -1 times` contains one `intLit` whose value is −1, and `Retry 1 times` contains the
+   `intLit` 1. The sign is never split into a subtraction operator in this position.
+3. A negative count therefore reaches the semantic check and is `NegativeRetry` (S-697).
+4. The count slot accepts `intLit` only. `Retry 1.5 times` and `Retry 1 - 1 times` contain no `intLit` in the
+   count slot, so the clause does not derive and the line is `UnclassifiableStatement` (S-702). The same holds
+   for a count written as a name.
+5. A numeric-literal position adds no literal grammar. `intLit`, `decLit`, and their sign rule are those of
+   S-161, S-162 and S-452, used once; the position only says where the sign attaches.
 
 ---
 

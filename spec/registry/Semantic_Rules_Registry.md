@@ -1,13 +1,13 @@
 # Natura Semantic Rules Registry
 
-**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-702).
+**Generated from:** `Natura_Language_Specification_0.4_Collection_Update.md` (S-01 … S-137) and `Natura_Language_Specification_0.5.md` (S-138 … S-706).
 **Do not edit by hand:** regenerate with `tools/build_registry.ps1` so the index cannot drift from the specification.
 
 | Range | Count | Status |
 |---|---|---|
 | S-01 … S-75 | 75 | **Confirmed** |
 | S-76 … S-137 | 62 | **Recommended and adopted** (0.4 collection semantics) |
-| S-138 … S-702 | 565 | **Recommended and adopted** (0.5) |
+| S-138 … S-706 | 569 | **Recommended and adopted** (0.5) |
 | S-489, S-568, S-695 | 3 | **Withdrawn** (0.5.1) |
 
 ## Status vocabulary
@@ -57,6 +57,11 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | R-17 | Grammar `eventDecl`, `ifStmt` | `retryClause?` removed from `eventDecl`; a failure branch is `statement*`. | Narrows acceptance of two forms whose semantics were undefined (S-690); no program with defined behaviour changes meaning. |
 | R-18 | S-702 (new) | Clause heads classified as a third closed category. | `Expect`/`Retry` are neither reserved heads (S-156) nor contextual words (S-157); both closed lists are unchanged. A misplaced clause is `MisplacedClause`. |
 | R-19 | S-493 | The sentence promising `the firing identity` for retried deliveries is removed; a firing is delivered once and a handler failure is reported (S-488, S-491). | No rule expressed `the firing identity` and handler retry is withdrawn. No defined program changes meaning; a promised but unimplementable value is no longer promised. |
+| R-20 | Grammar `tryStmt` | The explicit `NEWLINE` after the attempted action and its optional `Retry` clause is removed. `actionStmt` and `retryClause` already consume their own line terminator. | The first body statement may begin on the very next line, as S-147 requires; before the change the production demanded an empty line. `check_grammar.ps1` check [9] now detects any production that consumes a line boundary twice. No defined program changes meaning. |
+| R-21 | S-309, S-311, S-563; S-703, S-704 (new) | The error object of a failed attempt is a read-only reference, may be bound as itself, and is neither a conversion nor a result. | Makes the S-309 illustration derivable and non-contradictory: S-311 and S-563 forbid error-to-value conversion, and S-703/S-704 keep the object, its type, and its identity intact. No existing rule changes meaning (S-691). |
+| R-22 | S-565, S-566; S-705 (new) | Diagnostic order fixed: feasibility before exhaustiveness; an impossible test handles nothing; both findings may be reported. | Removes the missing precedence between `ImpossibleErrorTest` and `IncompleteErrorHandling` without a second priority system: S-580 still governs cascade suppression and S-582 output order. |
+| R-23 | S-694, S-697; S-706 (new); grammar lexical note 4 | The `Retry` count slot is named a numeric-literal position. | `Retry -1 times` lexes as one `intLit` and reaches `NegativeRetry`; there is still exactly one numeric literal grammar. `Retry 1.5 times` does not derive. |
+| R-24 | S-567, S-694, S-701; grammar note 13 | The `waiting` phrase is optional in every statement of the retry policy, and no wait occurs outside the gaps between attempts. | Removes the reading that a wait is mandatory or implicit. `Retry ⟨n⟩ times.` performs `n + 1` attempts with no pause; the `between attempts` phrase adds no meaning. |
 
 ## Part A — 0.4 baseline rules (S-01 … S-137)
 
@@ -200,7 +205,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-136 | Pure Rule Evaluation | Part XIV — Natura 0.4 Collection Semantics |
 | S-137 | Rule Violation Handling | Part XIV — Natura 0.4 Collection Semantics |
 
-## Part B — 0.5 rules (S-138 … S-702)
+## Part B — 0.5 rules (S-138 … S-706)
 
 | ID | Title | Section |
 |---|---|---|
@@ -769,3 +774,7 @@ Every change to a previously published rule is recorded here. Ruled text is neve
 | S-700 | Retry termination. | Part XXIV — Versioning and Compatibility |
 | S-701 | Retry wait. | Part XXIV — Versioning and Compatibility |
 | S-702 | Clause heads. | Part XXIV — Versioning and Compatibility |
+| S-703 | Error reference. | Part XXIV — Versioning and Compatibility |
+| S-704 | Error-typed binding. | Part XXIV — Versioning and Compatibility |
+| S-705 | Diagnostic order for error tests and exhaustiveness. | Part XXIV — Versioning and Compatibility |
+| S-706 | Numeric-literal positions. | Part XXIV — Versioning and Compatibility |

@@ -6,6 +6,9 @@ specification and in `DESIGN_DECISION_LOG.md`; they do not appear here.
 **Statuses:** `PENDING` (awaiting the user, blocks dependent work) · `DEFERRED` (a 0.5 rule exists, a better
 answer is likely later) · `RESERVED` (intentionally out of scope for the initial specification).
 
+Identifiers are never reused. A gap in the sequence means the question it named was closed and its row removed or
+moved to a closing table, so nothing is silently renumbered.
+
 ---
 
 ## A. Pending user decisions
@@ -27,7 +30,10 @@ now a confirmed architectural commitment, not an open question.
 | Q-016 | Whether `Shared` containers need multi-key atomic operations. | Reserved: single-container atomic operations only (S-603, S-604). | Needs the concurrency model to mature in use. |
 | Q-017 | Whether `Find any` should be deprecated now that it is a synonym for `Find the first`. | Kept as an approved variant (S-337). | Purely editorial; harmless while documented. |
 | Q-036 | Does `Store ⟨expr⟩ as the ⟨name⟩` re-bind an existing name or re-declare it? | Unstated. `DuplicateName` (S-158) applies to declarations; no rule covers a second `Store` of the same name in one scope. | Pre-existing gap, made visible by any repeated block. Attempt retry does **not** raise it: a retried unit is an `actionStmt`, and `Store` is a Binding, not an Action (S-174), so a `Store` can never be inside a retried unit. |
-| Q-038 | Unit words are plural only (`days`, `seconds`), so `1 day` is not a quantity literal even though S-511's and example 06's prose uses it. | A singular time unit does not derive; the canonical form is a plural unit (`2 days`) or a variable. | Pre-existing lexical gap, discovered while specifying the retry wait. Fixing it changes the closed unit registry (S-179) and must not be smuggled into a semantic patch. |
+| Q-038 | Unit words are plural only (`days`, `seconds`), so `1 day` is not a quantity literal even though S-511's prose uses it. | A singular time unit does not derive; the canonical form is a plural unit (`2 days`, `24 hours`) or a variable. | Pre-existing lexical gap, discovered while specifying the retry wait. Fixing it changes the closed unit registry (S-179) and must not be smuggled into a semantic patch; example 06 was rewritten to a derivable plural unit rather than fixing the registry. |
+| Q-042 | Which error types can an attempted action raise? 0.5 gives a task no error-surface declaration, so the feasibility judgement of S-565 has no enumerated input. | S-705 decides feasibility only where a rule states the complete raisable set; otherwise the test is treated as possible and no `ImpossibleErrorTest` is reported. A type that cannot be an error at all is still `ImpossibleErrorTest`. | Deciding this needs a declaration surface for a task's errors, which is a language change beyond a closure patch. It limits the reach of `ImpossibleErrorTest` but does not change any accepted program. Non-blocking for 0.5.1; blocking for a 1.0 diagnostic contract. |
+| Q-043 | Is a name bound by a `Store` inside one branch of a conditional visible after the branch, and in a later branch? | Only derivable: S-540 makes the control block one scope, so the name is in scope until the end marker, and reading it on a path where the branch did not run is `UninitializedRead` (S-221). No rule states branch-level visibility explicitly. | S-704 deliberately does not change `Store`'s scoping (Q-036). The XXVI tests observe their results through enclosing counters so that no test depends on the derivation. Non-blocking; should be stated before 1.0. |
+| Q-044 | How can a program observe that two error references are the same error? | No expression does: `is the same as` compares entity identity (S-234), `is equal to` is defined by type (S-235), and an error is neither an entity nor a type with declared equality. Identity is therefore normative (S-562, S-704) but not observable. | Adding error identity comparison is a type-system addition. Non-blocking for 0.5.1; T-170 records the limitation instead of asserting an observable. |
 
 ## C. Reserved for a future version (declared out of scope)
 
@@ -81,3 +87,14 @@ Kept for traceability. These were open in 0.4 (its §41 listed fifteen) and are 
 | `Expect`/`Retry` classification against the closed word lists | Closed: clause heads are a third closed category (S-702, D-082); S-156 and S-157 are unchanged. |
 | Registry status for a rule withdrawn before release | Closed: `Withdrawn` (D-081). |
 | S-493 promised `the firing identity`, which no production expresses | Closed by amendment (R-19): the promise is removed with handler retry; a firing is delivered once and a failure is reported. |
+
+## F. Closed by the 0.5.1 closure patch
+
+| Item | Resolution |
+|---|---|
+| Q-039 — is `ImpossibleErrorTest` or `IncompleteErrorHandling` reported when both could apply? | Closed by S-705 (D-085): feasibility is decided first, an impossible test handles nothing, the findings are independent and both are reported, ordered by S-582. |
+| Q-040 — is binding `the error of the attempt` a conversion under S-311/S-563? | Closed by S-703 and S-704 (D-084): the reference and the binding denote the error object; neither converts it, copies it, nor makes it a result. |
+| Q-041 — is the retry count slot a numeric-literal position? | Closed by S-706 (D-086): yes, so `Retry -1 times` is one literal and is `NegativeRetry`. |
+| P-01 — `tryStmt` required a second line terminator | Closed by the grammar amendment (R-20, D-088) and by `check_grammar.ps1` check [9]. |
+| P-05 — the `waiting` phrase read as mandatory in S-567/S-694 but optional in S-701 | Closed by one wording in all three rules (R-24, D-087). |
+| `Return an error explaining the problem.` in the error illustration | Closed in the reference and in example 06: the line named an undeclared symbol, so the illustration now records the error it bound and notifies. Constructing an error remains U-04 and is unchanged. |
