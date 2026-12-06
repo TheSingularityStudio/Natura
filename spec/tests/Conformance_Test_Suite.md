@@ -2699,6 +2699,89 @@ The result is the total.
 **Expect:** `accept`; a line ending in a binary operator cannot terminate, so it continues (S-145, S-710). No
 production carries `⟦CONT⟧`, and the boundary rule alone decides this case (S-144).
 
+### T-216 — a bare `nothing` in `cmpRhs` is the Null state test · S-287, S-164, S-708 · valid
+```natura
+Task: Test the null state
+
+The input includes:
+    a value, which is an optional Text
+
+If the value is nothing
+    Store 1 as the null state.
+The condition ends.
+
+The result is 1.
+```
+**Expect:** `accept`; `the value is nothing` is the Null state test (S-287), not a null literal comparison. A
+null literal comparison would be written `the value is equal to nothing` (S-164). This is the Q-052 resolution
+(D-P28, Option C).
+
+### T-217 — a bare `nothing` in `conditionPhrase` is the Null state test · S-287, S-164, S-708 · valid
+```natura
+Task: Test the null state in a condition
+
+The input includes:
+    a value, which is an optional Text
+
+How many values are nothing.
+```
+**Expect:** `accept`; `nothing` in `conditionPhrase` position is the Null state test (S-287), not a null literal
+value. A null literal comparison would be written `is equal to nothing` (S-164).
+
+### T-218 — a bare `nothing` in `elementPredicate` is the Null state test · S-287, S-164, S-708 · valid
+```natura
+Task: Test the null state in a predicate
+
+The input includes:
+    a value, which is an optional Text
+
+Find all values whose is nothing.
+```
+**Expect:** `accept`; `nothing` in `elementPredicate` position is the Null state test (S-287), not a null literal
+value.
+
+### T-219 — a bare `nothing` in `isStmt` is the Null state test · S-287, S-164, S-708 · valid
+```natura
+Task: Test the null state in a query
+
+The input includes:
+    a value, which is an optional Text
+
+Is the value nothing.
+```
+**Expect:** `accept`; `nothing` in `isStmt`'s `cmpRhs` is the Null state test (S-287), not a null literal value.
+
+### T-220 — a bare `nothing` in `queryExpr` is the Null state test · S-287, S-164, S-708 · valid
+```natura
+Task: Test the null state in a query expression
+
+The input includes:
+    a value, which is an optional Text
+
+The value whose state is nothing.
+```
+**Expect:** `accept`; `nothing` in `queryExpr`'s `cmpRhs` is the Null state test (S-287), not a null literal
+value.
+
+### T-221 — `nothing` in `pattern` is the explicit null pattern · S-396, S-164, S-708 · valid
+```natura
+Task: Test the null pattern
+
+The input includes:
+    a value, which is an optional Text
+
+Match the value against:
+    when nothing
+        Store 1 as the matched.
+    otherwise
+        Store 0 as the matched.
+The match ends.
+
+The result is the matched.
+```
+**Expect:** `accept`; `nothing` in `pattern` position is the explicit null pattern (S-396), not the
+`literal → nullLit` path. Both would match null, but the explicit form is the single reading (Q-052).
+
 ---
 
 ## 93. Equivalence tests (S-677)
@@ -2786,6 +2869,7 @@ Each pair must produce identical IR. The registry entries are in `../grammar/App
 | XXVI — Semantic and grammar closure patch 0.5.1 | S-147, S-309, S-311, S-452, S-511, S-530, S-561, S-563, S-565 … S-567, S-694, S-701, S-703 … S-706 | T-162 … T-185 | covered |
 | XXVII — Normative consistency and acceptance repair 0.5.1 | S-155, S-207, S-220, S-236, S-245, S-296, S-297, S-300, S-428, S-429, S-459, S-478, S-480, S-484, S-511, S-544, S-583, S-584, S-585, S-602, S-603, S-707 | T-186 … T-208 | covered |
 | XXVIII — Deterministic parsing 0.5.1 | S-144, S-237, S-449, S-451, S-523, S-524, S-530, S-708, S-709, S-710, S-711 | T-209 … T-215 | covered |
+| XXIX — Q-052 null-state disambiguation 0.5.1 | S-164, S-287, S-396, S-708 | T-216 … T-221 | covered |
 
 **Untested and therefore blocking for a 1.0 release** (recorded per S-676): S-613 … S-623 in full
 (no allocator-level observable exists yet), S-638 … S-650 (library surface is specified but not enumerated),

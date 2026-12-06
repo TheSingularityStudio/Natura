@@ -16,7 +16,9 @@ still **not proven**, and no parser exists.
 
 | Item | Value |
 |---|---|
-| Productions reviewed | 175 (all) |
+| Productions defined | 175 |
+| Productions analysed | 171 (the analyzer's EBNF subset skips `letter`, `zoneName`, `effectPhrase` as zero-token, and `descBlock` as a template) |
+| Productions excluded by the analyzer's subset | 4 (`letter`, `zoneName`, `effectPhrase`, `descBlock`) |
 | Method | mechanical FIRST/nullable/left-recursion analysis plus manual review of every production's alternatives |
 | Tool | `tools/analyze_grammar.ps1` (new) |
 | Grammar edits | `typeExpr` layering, `elementType` removal, `bound`, `cmpOp`, `postfix`, `collectionType` |
@@ -68,7 +70,9 @@ Full records, minimal inputs and candidate trees are in `Grammar_Ambiguity_Catal
 
 ## 4. Ambiguity analysis
 
-`tools/analyze_grammar.ps1` reports 136 FIRST-set overlaps across 22 productions. The distribution is dominated by
+`tools/analyze_grammar.ps1` reports 136 FIRST-set overlaps across 22 productions. One of those 22 is `hex`, a
+tool false positive (the analyzer reads `'0'..'9'` as two terminals), so the genuine language count is **135
+pairs across 21 productions**. The distribution is dominated by
 three families:
 
 | Production | Pairs | Nature |
@@ -193,7 +197,7 @@ explicit NEWLINE, and a name resolver that consults the declaration set.
 |---|---|---|
 | No left recursion | analyzer `[L]` = 0 | **Proven** for the grammar as written (fixpoint over the "can begin with" graph). |
 | No unit-production cycle | analyzer `[U]` = 0 | **Proven** (unit graph). |
-| Every FIRST overlap is keyed to a rule | analyzer `[F]` = 136, §7.1 has 22 rows covering 22 productions | **Verified by inspection of the mapping.** |
+| Every FIRST overlap is keyed to a rule | analyzer `[F]` = 136 (135 genuine + 1 `hex` tool false positive), §7.1 has 22 rows covering 22 productions (21 language productions + `hex`) | **Verified by inspection of the mapping.** |
 | No two-tree derivations | — | **Not proven.** FIRST analysis cannot see all ambiguities; no parser was run. S-673 open. |
 | Examples still derive | manual audit, 313/313 | **Static reading**, not compilation. |
 | A parser would follow these rules | — | **Not assessed.** No implementation. |

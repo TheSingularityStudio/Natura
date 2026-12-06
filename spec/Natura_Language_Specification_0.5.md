@@ -3398,6 +3398,13 @@ must be left unchanged. Therefore no entry's pattern may match text an entry pro
 canonical form still matches its own pattern is a defect. The guard is explicit where it matters: V-006 rewrites
 `Run ⟨name⟩ with …` and its pattern excludes a `⟨name⟩` beginning with `the task`, so `Run the task ⟨name⟩ with …`
 is left alone. `tools/check_registry.ps1` checks identifier order, uniqueness, and pattern self-match on a fixture
+
+**S-712 — Null-state disambiguation.** A bare `nothing` in any position that accepts `cmpRhs` — `cmpRhs` itself,
+`conditionPhrase`, `elementPredicate`, `isStmt`, and `queryExpr` — is the Null state test (S-287), never a null
+literal value (S-164). A null literal comparison is written with explicit equality: `is equal to nothing`. In
+`pattern` position, `nothing` is the explicit null pattern (S-396), never the `literal → nullLit` path. This
+resolves the `nothing`/`nullLit` ambiguity (Q-052, D-P28, R-42): one token sequence, one reading. It is a stated
+rule, not a grammar change; the accepted string set is unchanged.
 set.
 
 ---

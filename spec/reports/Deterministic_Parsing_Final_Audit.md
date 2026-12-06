@@ -40,7 +40,7 @@
 |---|---|
 | No left recursion | **yes** — analyzer `[L]` = 0 (was 1) |
 | No unit-production cycle | **yes** — analyzer `[U]` cycles = 0 |
-| Every FIRST overlap resolved by a stated rule | **yes** — 136 pairs, 22 §7.1 rows, one per production |
+| Every FIRST overlap resolved by a stated rule | **yes** — 136 pairs reported (135 genuine + 1 `hex` tool false positive), 22 §7.1 rows, one per production (21 language productions + `hex`) |
 | Operator precedence and associativity stated | **yes** — S-448 … S-452, S-708; nine trees in `Operator_Precedence_Table.md` |
 | Type-expression precedence stated | **yes** — S-708 (was unstated) |
 | Continuation decided and consistent | **yes** — S-144, S-710; check [11] |
@@ -84,9 +84,9 @@ No compiler and no runtime exist.
 | Check | Command | Result |
 |---|---|---|
 | Grammar closure, checks [1]–[11] | `tools/check_grammar.ps1` | 175 productions, every check 0, exit 0 |
-| Grammar analysis | `tools/analyze_grammar.ps1` | 0 left recursion, 0 unit cycles, 136 FIRST overlaps listed, exit 0 |
+| Grammar analysis | `tools/analyze_grammar.ps1` | 171 productions analysed (175 defined; `letter`, `zoneName`, `effectPhrase`, `descBlock` excluded), 0 left recursion, 0 unit cycles, 136 FIRST overlaps listed (135 genuine + 1 `hex` tool false positive), exit 0 |
 | Variant registry | `tools/check_registry.ps1` | 25 entries, 0 problems, exit 0 |
-| Tool regression | `tools/test_grammar_checker.ps1` | 7/7 cases, exit 0 |
+| Tool regression | `tools/test_grammar_checker.ps1` | 8/8 cases (C1…C8), exit 0 |
 | Registry build | `tools/build_registry.ps1` | 137 + 574 rules, 3 withdrawn, reproducible |
 | Rule numbering | script | S-01 … S-711, 0 gaps, 0 duplicates |
 | Examples | manual audit | 313/313 attributable lines derive |
