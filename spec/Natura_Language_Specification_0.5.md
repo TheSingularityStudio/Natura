@@ -3402,9 +3402,19 @@ is left alone. `tools/check_registry.ps1` checks identifier order, uniqueness, a
 **S-712 — Null-state disambiguation.** A bare `nothing` in any position that accepts `cmpRhs` — `cmpRhs` itself,
 `conditionPhrase`, `elementPredicate`, `isStmt`, and `queryExpr` — is the Null state test (S-287), never a null
 literal value (S-164). A null literal comparison is written with explicit equality: `is equal to nothing`. In
-`pattern` position, `nothing` is the explicit null pattern (S-396), never the `literal → nullLit` path. This
-resolves the `nothing`/`nullLit` ambiguity (Q-052, D-P28, R-42): one token sequence, one reading. It is a stated
-rule, not a grammar change; the accepted string set is unchanged.
+`pattern` position, `nothing` is the explicit null pattern (S-396), never the `literal → nullLit` path.
+
+**Decision procedure.** S-712 is a *precedence/exclusion* rule, not a grammar change. It defines the canonical
+parse relation: in a position that accepts both `expr` and `cmpRhs` (`conditionPhrase`, `elementPredicate`), a
+bare `nothing` is parsed as the `cmpRhs → 'nothing'` reading (Null state test), and the independent
+`expr → literal → nullLit → 'nothing'` reading is **excluded** from the canonical parse relation. In `cmpRhs`,
+`isStmt`, and `queryExpr`, the `cmpRhs → addExpr → nullLit → 'nothing'` reading is likewise excluded. The
+original CFG still contains both derivation paths; S-712 selects one as the canonical parse and excludes the
+other. This is the same mechanism S-451 uses for `between … and …` (a stated rule converts a hidden choice into
+a documented precedence).
+
+This resolves the `nothing`/`nullLit` ambiguity (Q-052, D-P28, R-42): one token sequence, one canonical parse.
+It is a stated rule, not a grammar change; the accepted string set is unchanged.
 set.
 
 ---

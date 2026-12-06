@@ -107,7 +107,9 @@ of S-712.
 
 ## 4. Verification of `is equal to nothing`
 
-`is equal to nothing` is derivable in all six positions under the existing grammar:
+`is equal to nothing` is derivable in the **five comparison positions** under the existing grammar. `pattern` is
+**not** a comparison position — pattern matching is governed by S-396, and `is equal to nothing` is not a
+pattern form.
 
 | Position | Derivation |
 |---|---|
@@ -119,7 +121,8 @@ of S-712.
 | `queryExpr` | `(is\|are) cmpRhs → 'equal' 'to' addExpr(nothing)` |
 
 **No grammar change is needed** for the explicit equality form. It is already derivable via `cmpOp`'s
-`'is' 'equal' 'to'` and `cmpRhs`'s `'equal' 'to' addExpr`.
+`'is' 'equal' 'to'` and `cmpRhs`'s `'equal' 'to' addExpr`. The `pattern` position is excluded from this
+verification: a null pattern is written `nothing` (S-396), not `is equal to nothing`.
 
 ## 5. Before-and-after derivation evidence
 

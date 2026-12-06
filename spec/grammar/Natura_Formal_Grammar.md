@@ -636,8 +636,10 @@ predicate   = expr                                  (* must have type Boolean, S
    `cmpRhs` — `cmpRhs` itself, `conditionPhrase`, `elementPredicate`, `isStmt`, and `queryExpr` — a bare
    `present`, `missing`, or `nothing` is the presence/Null state test (S-287), not a name reference and not a
    null literal value; a declared name with that spelling is written with `the`, and a null literal comparison
-   is written `is equal to nothing` (S-164). This is the Q-052 disambiguation rule (D-P28, Option C), stated
-   rather than left to a guess.
+   is written `is equal to nothing` (S-164). In a position that also accepts `expr` (`conditionPhrase`,
+   `elementPredicate`), the independent `expr → literal → nullLit` reading of a bare `nothing` is excluded from
+   the canonical parse relation (S-712). This is the Q-052 disambiguation rule (D-P28, Option C), stated rather
+   than left to a guess.
 8. `conditionExpr` keeps `While the attempt fails` and `Repeat until the attempt fails` derivable inside a
    `Try`, and `ifStmt` has a dedicated attempt-test alternative (§4) so that a failure branch can test the
    attempt. An attempt test is not a value and may not appear in operand position. `attemptExpr` names only the
@@ -744,7 +746,7 @@ overlap that no rule covers is visible as a missing row.
 | `mutation` | `remove` | `remove every ⟨NAME⟩ in …` is the filtered form; `remove ⟨value⟩ from …` is the element form. | 2 |
 | `iterationStmt` | `repeat` | `repeat until` is conditional; `repeat ⟨count⟩ times` is fixed. After `repeat`, `until` can never begin an expression, so the choice is decided by one token. `in parallel` after the collection is a modifier only when at least one token has been consumed as the collection expression; otherwise `parallel` is the collection's name (`For each x in parallel`). | 1–2 |
 | `atomType` | `an` | `an optional ⟨type⟩` and `an ⟨simpleType\|compoundType⟩` differ at the second word. | 2 |
-| `cmpRhs` | `nothing` (2 alternatives) | A bare `nothing` is the Null state test (S-287), never a null literal value; a null literal comparison is written `is equal to nothing` (S-164). This is the Q-052 resolution (D-P28, Option C). | 1 |
+| `cmpRhs` | `nothing` (2 alternatives) | A bare `nothing` is the Null state test (S-287), never a null literal value; a null literal comparison is written `is equal to nothing` (S-164). In a position that also accepts `expr` (`conditionPhrase`, `elementPredicate`), the independent `expr → literal → nullLit` reading is excluded from the canonical parse relation (S-712). This is the Q-052 resolution (D-P28, Option C). | 1 |
 | `pattern` | `nothing` (2 alternatives) | `nothing` is the explicit null pattern (S-396); the `literal → nullLit` path is not taken for `nothing` in pattern position. | 1 |
 | `hex` | `0`–`9`, `a`–`f` | Not a language production: the analyzer reads `'0'..'9'` as two terminals. Recorded as a tool false positive, not a grammar defect. | — |
 

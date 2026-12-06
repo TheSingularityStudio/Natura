@@ -2699,7 +2699,7 @@ The result is the total.
 **Expect:** `accept`; a line ending in a binary operator cannot terminate, so it continues (S-145, S-710). No
 production carries `⟦CONT⟧`, and the boundary rule alone decides this case (S-144).
 
-### T-216 — a bare `nothing` in `cmpRhs` is the Null state test · S-287, S-164, S-708 · valid
+### T-216 — a bare `nothing` in `cmpRhs` is the Null state test · S-287, S-164, S-708 · valid · acceptance + AST interpretation
 ```natura
 Task: Test the null state
 
@@ -2715,8 +2715,10 @@ The result is 1.
 **Expect:** `accept`; `the value is nothing` is the Null state test (S-287), not a null literal comparison. A
 null literal comparison would be written `the value is equal to nothing` (S-164). This is the Q-052 resolution
 (D-P28, Option C).
+**Expected AST:** the condition is `NullStateTest(value)`, not `Comparison(value, EqualTo, NullLiteral)`. The
+`cmpRhs → 'nothing'` branch is taken; the `cmpRhs → addExpr → nullLit` branch is excluded (S-712).
 
-### T-217 — a bare `nothing` in `conditionPhrase` is the Null state test · S-287, S-164, S-708 · valid
+### T-217 — a bare `nothing` in `conditionPhrase` is the Null state test · S-287, S-164, S-708 · valid · acceptance + AST interpretation + ambiguity regression
 ```natura
 Task: Test the null state in a condition
 
@@ -2727,8 +2729,12 @@ How many values are nothing.
 ```
 **Expect:** `accept`; `nothing` in `conditionPhrase` position is the Null state test (S-287), not a null literal
 value. A null literal comparison would be written `is equal to nothing` (S-164).
+**Expected AST:** the predicate is `NullStateTest(value)`, not `NullLiteral`. The `cmpRhs → 'nothing'` branch is
+taken; the independent `expr → literal → nullLit` branch is excluded from the canonical parse relation (S-712).
+**Ambiguity regression:** this input must produce exactly one canonical parse tree. Two trees (Null test vs null
+literal) would be a regression.
 
-### T-218 — a bare `nothing` in `elementPredicate` is the Null state test · S-287, S-164, S-708 · valid
+### T-218 — a bare `nothing` in `elementPredicate` is the Null state test · S-287, S-164, S-708 · valid · acceptance + AST interpretation + ambiguity regression
 ```natura
 Task: Test the null state in a predicate
 
@@ -2739,8 +2745,11 @@ Find all values whose is nothing.
 ```
 **Expect:** `accept`; `nothing` in `elementPredicate` position is the Null state test (S-287), not a null literal
 value.
+**Expected AST:** the predicate is `NullStateTest`, not `NullLiteral`. The `(is|are) cmpRhs → 'nothing'` branch
+is taken; the independent `expr → literal → nullLit` branch is excluded (S-712).
+**Ambiguity regression:** exactly one canonical parse tree.
 
-### T-219 — a bare `nothing` in `isStmt` is the Null state test · S-287, S-164, S-708 · valid
+### T-219 — a bare `nothing` in `isStmt` is the Null state test · S-287, S-164, S-708 · valid · acceptance + AST interpretation
 ```natura
 Task: Test the null state in a query
 
@@ -2750,8 +2759,10 @@ The input includes:
 Is the value nothing.
 ```
 **Expect:** `accept`; `nothing` in `isStmt`'s `cmpRhs` is the Null state test (S-287), not a null literal value.
+**Expected AST:** the query is `NullStateTest(value)`, not `Comparison(value, EqualTo, NullLiteral)`. The
+`cmpRhs → 'nothing'` branch is taken; the `cmpRhs → addExpr → nullLit` branch is excluded (S-712).
 
-### T-220 — a bare `nothing` in `queryExpr` is the Null state test · S-287, S-164, S-708 · valid
+### T-220 — a bare `nothing` in `queryExpr` is the Null state test · S-287, S-164, S-708 · valid · acceptance + AST interpretation
 ```natura
 Task: Test the null state in a query expression
 
@@ -2762,8 +2773,10 @@ The value whose state is nothing.
 ```
 **Expect:** `accept`; `nothing` in `queryExpr`'s `cmpRhs` is the Null state test (S-287), not a null literal
 value.
+**Expected AST:** the query is `NullStateTest(state)`, not `Comparison(state, EqualTo, NullLiteral)`. The
+`cmpRhs → 'nothing'` branch is taken; the `cmpRhs → addExpr → nullLit` branch is excluded (S-712).
 
-### T-221 — `nothing` in `pattern` is the explicit null pattern · S-396, S-164, S-708 · valid
+### T-221 — `nothing` in `pattern` is the explicit null pattern · S-396, S-164, S-708 · valid · acceptance + AST interpretation + ambiguity regression
 ```natura
 Task: Test the null pattern
 
@@ -2781,6 +2794,10 @@ The result is the matched.
 ```
 **Expect:** `accept`; `nothing` in `pattern` position is the explicit null pattern (S-396), not the
 `literal → nullLit` path. Both would match null, but the explicit form is the single reading (Q-052).
+**Expected AST:** the case pattern is `NullPattern`, not `LiteralPattern(NullLiteral)`. The `pattern → 'nothing'`
+branch is taken; the `pattern → literal → nullLit` branch is excluded (S-712).
+**Ambiguity regression:** this input must produce exactly one canonical parse tree. This is **not** a negative
+test — the input is accepted; the regression assertion is that it has one parse tree, not that it is rejected.
 
 ---
 
