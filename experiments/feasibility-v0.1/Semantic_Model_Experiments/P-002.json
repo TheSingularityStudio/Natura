@@ -1,0 +1,59 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-002",
+  "status": "translated_and_executed",
+  "source": "Let age be 20\n\nIf age is greater than or equal to 18:\n    Show \"Adult\"\nOtherwise:\n    Show \"Minor\"\n",
+  "assumptions": [
+    {
+      "id": "EA-002-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`If <cond>:` / `Otherwise:` with an indented block is the conditional form; indentation is significant (4 spaces in the sample). Block structure rules are not defined in the materials."
+    },
+    {
+      "id": "EA-002-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`is greater than or equal to` is a single comparison operator (>=). The materials never enumerate the comparison vocabulary."
+    },
+    {
+      "id": "EA-002-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Otherwise:` is the else-branch keyword. No `Else if` / `Else if` chaining rule is defined."
+    },
+    {
+      "id": "EA-002-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "String literals use double quotes and are rendered without quotes by `Show`."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No grammar for `If`/`Otherwise`, no definition of block delimiters or indentation significance." },
+    { "category": "LANGUAGE_GAP", "description": "Comparison operator vocabulary (`is greater than or equal to`, `is equal to`, ...) is never enumerated; only examples exist." },
+    { "category": "LANGUAGE_GAP", "description": "No rule for whether `Otherwise` is mandatory, optional, or may be omitted." },
+    { "category": "MODEL_GAP", "description": "The SM sketch in §4.6 requires condition/then/otherwise but does not define how nested or chained conditionals are represented." }
+  ],
+  "program": {
+    "bindings": [
+      { "name": "age", "value": { "kind": "literal", "value": 20, "type": "Number" } }
+    ],
+    "operations": [
+      {
+        "kind": "conditional",
+        "condition": {
+          "kind": "comparison",
+          "left": { "kind": "reference", "name": "age" },
+          "operator": "greater_than_or_equal",
+          "right": { "kind": "literal", "value": 18, "type": "Number" }
+        },
+        "then": [
+          { "kind": "display", "input": { "kind": "literal", "value": "Adult", "type": "Text" } }
+        ],
+        "otherwise": [
+          { "kind": "display", "input": { "kind": "literal", "value": "Minor", "type": "Text" } }
+        ]
+      }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

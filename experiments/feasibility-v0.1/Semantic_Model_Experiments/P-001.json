@@ -1,0 +1,61 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-001",
+  "status": "translated_and_executed",
+  "source": "Let price be 120\nLet quantity be 3\nLet discount be 0.9\n\nLet total be price * quantity * discount\n\nShow total\n",
+  "assumptions": [
+    {
+      "id": "EA-001-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Let <name> be <expr>` introduces an immutable binding; rebinding the same name is an error. Not stated in the materials."
+    },
+    {
+      "id": "EA-001-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "Numeric literals without a decimal point are integers; `0.9` is a floating-point Number. Mixed arithmetic promotes to floating point. Not stated in the materials."
+    },
+    {
+      "id": "EA-001-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Show <expr>` writes the value's default text rendering followed by a newline to standard output. The materials do not define the output format, newline behaviour, or stream."
+    },
+    {
+      "id": "EA-001-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`*` binds tighter than `+`/`-` and is left-associative; `price * quantity * discount` evaluates left to right. Standard precedence is assumed, not specified."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No lexical or grammar definition for `Let ... be ...`; the statement form is only shown by example." },
+    { "category": "LANGUAGE_GAP", "description": "No definition of numeric literal typing (integer vs Number) or of arithmetic result typing." },
+    { "category": "LANGUAGE_GAP", "description": "`Show` output format, stream, and newline behaviour are unspecified." },
+    { "category": "TEST_GAP", "description": "Expected output `324` is given, but the expected rendering of a non-integer result (e.g. 324.0 vs 324) is not specified." }
+  ],
+  "program": {
+    "bindings": [
+      { "name": "price", "value": { "kind": "literal", "value": 120, "type": "Number" } },
+      { "name": "quantity", "value": { "kind": "literal", "value": 3, "type": "Number" } },
+      { "name": "discount", "value": { "kind": "literal", "value": 0.9, "type": "Number" } },
+      {
+        "name": "total",
+        "value": {
+          "kind": "binary_op",
+          "operator": "*",
+          "left": {
+            "kind": "binary_op",
+            "operator": "*",
+            "left": { "kind": "reference", "name": "price" },
+            "right": { "kind": "reference", "name": "quantity" }
+          },
+          "right": { "kind": "reference", "name": "discount" }
+        }
+      }
+    ],
+    "operations": [
+      { "kind": "display", "input": { "kind": "reference", "name": "total" } }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

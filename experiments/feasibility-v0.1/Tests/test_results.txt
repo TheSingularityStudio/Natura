@@ -1,0 +1,33 @@
+C:\Users\22739\AppData\Local\Programs\Python\Python311\Lib\site-packages\pytest_asyncio\plugin.py:247: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.0, pytest-8.3.5, pluggy-1.6.0 -- C:\Users\22739\AppData\Local\Programs\Python\Python311\python.exe
+cachedir: .pytest_cache
+rootdir: D:\22739\Documents\Developing\Natura\experiments\feasibility-v0.1
+plugins: anyio-4.9.0, langsmith-0.3.45, asyncio-1.3.0, docker-3.1.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 15 items
+
+Tests/test_samples.py::test_p001_actual_value PASSED                     [  6%]
+Tests/test_samples.py::test_p001_documented_expected_output XFAIL (M...) [ 13%]
+Tests/test_samples.py::test_p002_matches_expected PASSED                 [ 20%]
+Tests/test_samples.py::test_p003_matches_expected_records PASSED         [ 26%]
+Tests/test_samples.py::test_p003_bob_filtered_out PASSED                 [ 33%]
+Tests/test_samples.py::test_p004_actual_value PASSED                     [ 40%]
+Tests/test_samples.py::test_p004_documented_expected_output_string PASSED [ 46%]
+Tests/test_samples.py::test_p005_actual_value PASSED                     [ 53%]
+Tests/test_samples.py::test_p005_documented_expected_output_string PASSED [ 60%]
+Tests/test_samples.py::test_p005_documented_expected_output_exact XFAIL  [ 66%]
+Tests/test_samples.py::test_p006_end_to_end PASSED                       [ 73%]
+Tests/test_samples.py::test_p007_matches_expected PASSED                 [ 80%]
+Tests/test_samples.py::test_p008_not_translatable PASSED                 [ 86%]
+Tests/test_samples.py::test_p009_end_to_end PASSED                       [ 93%]
+Tests/test_samples.py::test_p010_matches_expected PASSED                 [100%]
+
+======================== 13 passed, 2 xfailed in 0.68s ========================
+Exception ignored in: <function Console.__del__ at 0x00000136B26A04A0>
+Traceback (most recent call last):
+  File "C:\Users\22739\AppData\Local\Programs\Python\Python311\Lib\site-packages\pyreadline3\console\console.py", line 254, in __del__
+OSError: [WinError -1073741816] Windows Error 0xc0000008

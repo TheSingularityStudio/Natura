@@ -1,0 +1,126 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-010",
+  "status": "partial",
+  "source": "Define a type User:\n    name as Text\n    age as Number\n    active as Boolean\n\nLet users be [\n    { name: \"Alice\", age: 22, active: true },\n    { name: \"Bob\", age: 16, active: true },\n    { name: \"Charlie\", age: 30, active: false }\n]\n\nLet eligibleUsers be users\n    where age is greater than or equal to 18\n    and active is true\n\nFor each user in eligibleUsers:\n    Show \"Welcome, \" + user.name\n",
+  "assumptions": [
+    {
+      "id": "EA-010-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Define a type <Name>:` declares a record type with `<field> as <Type>` members. No such construct is defined anywhere in the materials."
+    },
+    {
+      "id": "EA-010-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "The declared type `User` is not actually applied to the `users` literal; the sample never writes `as User` or `Let users be List<User>`. The type declaration is therefore inert in this program."
+    },
+    {
+      "id": "EA-010-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`and` is boolean conjunction with lower precedence than comparison. Precedence is not defined."
+    },
+    {
+      "id": "EA-010-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`+` on two Text operands is concatenation. No operator overloading or string-concat rule is defined."
+    },
+    {
+      "id": "EA-010-5",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`true` / `false` are Boolean literals. Not defined in the materials."
+    },
+    {
+      "id": "EA-010-6",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "A multi-line `where` clause with `and` on a continuation line is legal. Line-continuation rules are not defined."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No type-declaration syntax exists in the materials; `Define a type` is invented by the sample." },
+    { "category": "LANGUAGE_GAP", "description": "No rule connects a declared type to a value; the `User` type is declared and never used, so its presence or absence changes nothing." },
+    { "category": "LANGUAGE_GAP", "description": "Boolean literals, `and`/`or`/`not`, and their precedence are undefined." },
+    { "category": "LANGUAGE_GAP", "description": "String concatenation via `+` is undefined; no operator overloading or `Text + Text` rule exists." },
+    { "category": "MODEL_GAP", "description": "The SM has no node for a user-defined record type declaration, and no way to attach a declared type to a binding." },
+    { "category": "TEST_GAP", "description": "Expected output is given for the happy path only; no test for a record failing the type declaration." }
+  ],
+  "program": {
+    "type_declarations": [
+      {
+        "name": "User",
+        "kind": "record",
+        "fields": [
+          { "name": "name", "type": "Text" },
+          { "name": "age", "type": "Number" },
+          { "name": "active", "type": "Boolean" }
+        ],
+        "extension": true
+      }
+    ],
+    "bindings": [
+      {
+        "name": "users",
+        "value": {
+          "kind": "list_literal",
+          "elements": [
+            { "kind": "record_literal", "fields": {
+              "name": { "kind": "literal", "value": "Alice", "type": "Text" },
+              "age": { "kind": "literal", "value": 22, "type": "Number" },
+              "active": { "kind": "literal", "value": true, "type": "Boolean" }
+            } },
+            { "kind": "record_literal", "fields": {
+              "name": { "kind": "literal", "value": "Bob", "type": "Text" },
+              "age": { "kind": "literal", "value": 16, "type": "Number" },
+              "active": { "kind": "literal", "value": true, "type": "Boolean" }
+            } },
+            { "kind": "record_literal", "fields": {
+              "name": { "kind": "literal", "value": "Charlie", "type": "Text" },
+              "age": { "kind": "literal", "value": 30, "type": "Number" },
+              "active": { "kind": "literal", "value": false, "type": "Boolean" }
+            } }
+          ]
+        }
+      }
+    ],
+    "operations": [
+      {
+        "kind": "filter",
+        "input": "users",
+        "condition": {
+          "kind": "logical_and",
+          "left": {
+            "kind": "comparison",
+            "left": { "kind": "field_access", "object": "current_item", "field": "age" },
+            "operator": "greater_than_or_equal",
+            "right": { "kind": "literal", "value": 18, "type": "Number" }
+          },
+          "right": {
+            "kind": "comparison",
+            "left": { "kind": "field_access", "object": "current_item", "field": "active" },
+            "operator": "equal",
+            "right": { "kind": "literal", "value": true, "type": "Boolean" }
+          }
+        },
+        "result": "eligibleUsers"
+      },
+      {
+        "kind": "loop",
+        "iterator": "user",
+        "iterable": { "kind": "reference", "name": "eligibleUsers" },
+        "body": [
+          {
+            "kind": "display",
+            "input": {
+              "kind": "binary_op",
+              "operator": "+",
+              "left": { "kind": "literal", "value": "Welcome, ", "type": "Text" },
+              "right": { "kind": "field_access", "object": "user", "field": "name" }
+            }
+          }
+        ]
+      }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-006",
+  "status": "translated_and_executed",
+  "source": "Read users from \"users.csv\"\n\nFind users where age is greater than or equal to 18\n\nSort the results by age in descending order\n\nSave the results to \"adults.csv\"\n",
+  "assumptions": [
+    {
+      "id": "EA-006-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Read <name> from \"<path>\"` reads a CSV file with a header row into a list of records; field values are strings unless a schema is declared (none is)."
+    },
+    {
+      "id": "EA-006-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "CSV field `age` is coerced to Number for comparison and sorting. No coercion rule is defined in the materials; without it the comparison `age >= 18` is ill-typed."
+    },
+    {
+      "id": "EA-006-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Find <source> where <cond>` produces an anonymous result set referred to by the anaphoric phrase `the results` in the next statement. The anaphora resolution rule is not defined."
+    },
+    {
+      "id": "EA-006-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Save the results to \"<path>\"` writes the current result set as CSV with a header row, overwriting any existing file."
+    },
+    {
+      "id": "EA-006-5",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "File paths are relative to the process working directory. No path-resolution or sandboxing rule is defined."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No CSV/data-source declaration syntax, no schema, no type coercion rule for file-sourced fields." },
+    { "category": "LANGUAGE_GAP", "description": "`the results` is an anaphoric reference to the previous operation's output. The materials forbid relying on '上下文记忆' in the SM (§4.4) but the sample itself relies on it at the source level; the binding rule for implicit results is undefined." },
+    { "category": "LANGUAGE_GAP", "description": "`Save ... to` — overwrite vs append, header emission, quoting, and newline conventions are all unspecified." },
+    { "category": "MODEL_GAP", "description": "The SM requires every operation's input and output to be explicitly identifiable (§4.4), but the source gives no name to the filtered/sorted result; the SM must invent a synthetic binding, which is a representational decision, not a language rule." },
+    { "category": "ENVIRONMENT_GAP", "description": "Requires filesystem read/write permission and a `users.csv` fixture. Execution is possible in this environment; permission model is not defined by the materials." },
+    { "category": "TEST_GAP", "description": "Expected output file is given, but byte-level formatting (line endings, trailing newline, quoting) is not specified." }
+  ],
+  "program": {
+    "bindings": [
+      {
+        "name": "users",
+        "value": { "kind": "data_source", "source": "users.csv", "format": "csv", "schema": { "name": "Text", "age": "Number" } }
+      }
+    ],
+    "operations": [
+      {
+        "kind": "filter",
+        "input": "users",
+        "condition": {
+          "kind": "comparison",
+          "left": { "kind": "field_access", "object": "current_item", "field": "age" },
+          "operator": "greater_than_or_equal",
+          "right": { "kind": "literal", "value": 18, "type": "Number" }
+        },
+        "result": "$results_1"
+      },
+      {
+        "kind": "sort",
+        "input": "$results_1",
+        "key": { "kind": "field_access", "object": "current_item", "field": "age" },
+        "direction": "descending",
+        "result": "$results_2"
+      },
+      {
+        "kind": "write",
+        "input": "$results_2",
+        "target": { "kind": "file", "path": "adults.csv", "format": "csv" }
+      }
+    ],
+    "effects": [
+      { "kind": "file_read", "target": "users.csv", "required_permission": "file_read" },
+      { "kind": "file_write", "target": "adults.csv", "required_permission": "file_write" }
+    ]
+  }
+}

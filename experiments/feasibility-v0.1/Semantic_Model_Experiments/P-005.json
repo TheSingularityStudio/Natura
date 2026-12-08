@@ -1,0 +1,72 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-005",
+  "status": "translated_and_executed",
+  "source": "Define calculateDiscount from price:\n    Return price * 0.9\n\nLet finalPrice be calculateDiscount from 200\n\nShow finalPrice\n",
+  "assumptions": [
+    {
+      "id": "EA-005-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Define <name> from <param>:` defines a single-parameter function; `from` introduces the parameter list. Multi-parameter syntax is undefined."
+    },
+    {
+      "id": "EA-005-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Return <expr>` returns from the enclosing function. Bare `Return` and missing-return behaviour are undefined."
+    },
+    {
+      "id": "EA-005-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`<name> from <arg>` is the call syntax. It is visually identical to the definition header, which makes the grammar ambiguous without lookahead."
+    },
+    {
+      "id": "EA-005-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "Functions are first-class only in the sense that they can be called by name; no closures, no partial application, no recursion rule is defined."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "Function definition and call syntax (`Define ... from ...`, `<name> from <arg>`) is shown only by example; no grammar, no multi-parameter form, no return-type annotation." },
+    { "category": "LANGUAGE_GAP", "description": "No rule for recursion, closures, or shadowing of parameter names by outer bindings." },
+    { "category": "LANGUAGE_GAP", "description": "No rule for what happens when a function body completes without `Return`." },
+    { "category": "MODEL_GAP", "description": "The SM sketch in §4.6 requires functions to declare parameters, return type, return behaviour and side-effect constraints, but the sample provides no type annotations; the SM must either allow untyped parameters or reject the program." },
+    { "category": "AGENT_GAP", "description": "The call form `calculateDiscount from 200` is lexically identical to the definition header `Define calculateDiscount from price`; an Agent must use context (presence of `Define`) to disambiguate. This is fragile." }
+  ],
+  "program": {
+    "functions": [
+      {
+        "name": "calculateDiscount",
+        "parameters": [{ "name": "price", "type": "Number" }],
+        "return_type": "Number",
+        "body": [
+          {
+            "kind": "return",
+            "value": {
+              "kind": "binary_op",
+              "operator": "*",
+              "left": { "kind": "reference", "name": "price" },
+              "right": { "kind": "literal", "value": 0.9, "type": "Number" }
+            }
+          }
+        ],
+        "effects": []
+      }
+    ],
+    "bindings": [
+      {
+        "name": "finalPrice",
+        "value": {
+          "kind": "call",
+          "function": "calculateDiscount",
+          "arguments": [{ "kind": "literal", "value": 200, "type": "Number" }]
+        }
+      }
+    ],
+    "operations": [
+      { "kind": "display", "input": { "kind": "reference", "name": "finalPrice" } }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}
