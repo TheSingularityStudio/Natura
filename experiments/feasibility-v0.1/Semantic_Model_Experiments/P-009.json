@@ -1,0 +1,97 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-009",
+  "status": "partial",
+  "source": "Read orders from \"orders.csv\"\n\nFind orders where status is equal to \"completed\"\n\nGroup the results by customerId\n\nCalculate the total amount for each group\n\nSort the results by total amount in descending order\n\nShow the first 5 results\n",
+  "assumptions": [
+    {
+      "id": "EA-009-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Group the results by <field>` produces a list of groups, each with a key and the member records. The output shape (list of {key, items}? map?) is undefined."
+    },
+    {
+      "id": "EA-009-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Calculate the total amount for each group` introduces an aggregate over a field named `amount` and names the result `total amount` / `total_amount`. The aggregation function (sum), the source field, and the output field name are all inferred, not specified."
+    },
+    {
+      "id": "EA-009-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Sort the results by total amount in descending order` refers to the aggregate produced by the previous step; the field reference `total amount` (with a space) is not a valid identifier in any defined grammar."
+    },
+    {
+      "id": "EA-009-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Show the first 5 results` is `take(5)` followed by display."
+    },
+    {
+      "id": "EA-009-5",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "CSV `amount` is coerced to Number; `status` and `customerId` remain Text."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No syntax for grouping, aggregation, or naming an aggregate result. `total amount` as a field reference contains a space and matches no identifier rule." },
+    { "category": "LANGUAGE_GAP", "description": "No definition of what a group is, how it is represented, or how it is projected back to a flat record for sorting and display." },
+    { "category": "LANGUAGE_GAP", "description": "`the results` anaphora is used three times in a row, each time referring to a different implicit value; the binding rule is undefined." },
+    { "category": "MODEL_GAP", "description": "The SM has no group-by node, no aggregate node with named output, and no representation for a grouped intermediate value. §4.4's pipeline sketch shows filter/sort/take but not group/aggregate." },
+    { "category": "TEST_GAP", "description": "No input fixture (orders.csv) is provided and no expected output is given beyond a prose description; the test can only assert on a hand-built fixture." },
+    { "category": "ENVIRONMENT_GAP", "description": "Requires a CSV fixture that does not exist in the repository; one must be synthesised for testing, which is an experiment artefact, not a sample requirement." }
+  ],
+  "program": {
+    "bindings": [
+      {
+        "name": "orders",
+        "value": { "kind": "data_source", "source": "orders.csv", "format": "csv",
+                   "schema": { "status": "Text", "customerId": "Text", "amount": "Number" } }
+      }
+    ],
+    "operations": [
+      {
+        "kind": "filter",
+        "input": "orders",
+        "condition": {
+          "kind": "comparison",
+          "left": { "kind": "field_access", "object": "current_item", "field": "status" },
+          "operator": "equal",
+          "right": { "kind": "literal", "value": "completed", "type": "Text" }
+        },
+        "result": "$results_1"
+      },
+      {
+        "kind": "group_by",
+        "input": "$results_1",
+        "key": { "kind": "field_access", "object": "current_item", "field": "customerId" },
+        "result": "$groups",
+        "extension": true
+      },
+      {
+        "kind": "aggregate",
+        "input": "$groups",
+        "function": "sum",
+        "field": "amount",
+        "output_field": "total_amount",
+        "result": "$totals",
+        "extension": true
+      },
+      {
+        "kind": "sort",
+        "input": "$totals",
+        "key": { "kind": "field_access", "object": "current_item", "field": "total_amount" },
+        "direction": "descending",
+        "result": "$sorted"
+      },
+      {
+        "kind": "take",
+        "input": "$sorted",
+        "count": 5,
+        "result": "$top5"
+      },
+      { "kind": "display", "input": { "kind": "reference", "name": "$top5" } }
+    ],
+    "effects": [
+      { "kind": "file_read", "target": "orders.csv", "required_permission": "file_read" },
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

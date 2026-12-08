@@ -1,0 +1,28 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-008",
+  "status": "analyzed_not_executed",
+  "source": "Read weatherData from an API endpoint\n\nLet temperature be weatherData.temperature\n\nIf temperature is greater than 30:\n    Show \"Hot\"\nOtherwise:\n    Show \"Not hot\"\n",
+  "assumptions": [
+    {
+      "id": "EA-008-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Read <name> from an API endpoint` is a network read whose URL, method, headers, and authentication are unspecified. No endpoint is bound; the sample is not executable as written."
+    },
+    {
+      "id": "EA-008-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "The response body is decoded as JSON and bound to `weatherData` as a record."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No syntax for declaring an API endpoint, method, headers, auth, timeout, or response decoding. `an API endpoint` is a placeholder, not a value." },
+    { "category": "LANGUAGE_GAP", "description": "No error model: the sample demands 'network failure reports a network error' and 'missing temperature reports a data structure error', but no error type, propagation, or reporting syntax exists." },
+    { "category": "LANGUAGE_GAP", "description": "No permission/authorization syntax; the sample demands 'no network permission → no request', but the language has no way to express or check that." },
+    { "category": "MODEL_GAP", "description": "The SM has an `Effect` concept but no error channel, no result/either type, and no permission-check node; it cannot represent 'fail with network error' vs 'fail with schema error' vs 'succeed'." },
+    { "category": "ENVIRONMENT_GAP", "description": "No real endpoint is provided and none may be invented (the materials forbid binding to a real service). Execution is therefore impossible without fabricating an external dependency." },
+    { "category": "TEST_GAP", "description": "No fixture, no mock contract, and no expected output for any of the three required behaviours (success / network failure / missing field)." }
+  ],
+  "program": null,
+  "program_note": "No SM is emitted. Producing one would require inventing the endpoint, the error model, and the permission model — all explicitly out of scope for this experiment. The control-flow skeleton (bind temperature, compare > 30, branch) is identical in shape to P-002 and is not re-analysed here."
+}

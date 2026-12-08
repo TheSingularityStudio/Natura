@@ -1,0 +1,81 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-003",
+  "status": "translated_and_executed",
+  "source": "Let users be [\n    { name: \"Alice\", age: 22 },\n    { name: \"Bob\", age: 16 },\n    { name: \"Charlie\", age: 30 },\n    { name: \"David\", age: 19 }\n]\n\nLet adults be users\n    where age is greater than or equal to 18\n\nSort adults by age in ascending order\n\nShow adults\n",
+  "assumptions": [
+    {
+      "id": "EA-003-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "Record literals use `{ field: value, ... }` and list literals use `[...]`. Field access in a `where` clause is relative to the current element (implicit `it`/`current_item`). Neither is defined in the materials."
+    },
+    {
+      "id": "EA-003-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Let adults be users where <cond>` is a filter expression producing a new list; the source list is unchanged."
+    },
+    {
+      "id": "EA-003-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Sort <name> by <field> in ascending order` sorts the named binding in place (mutates the binding's value) and returns nothing. Whether `Sort` mutates or rebinds is not specified."
+    },
+    {
+      "id": "EA-003-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Show` on a list of records renders a multi-line, human-readable representation. The exact rendering is unspecified; the expected output in the materials is illustrative, not a byte-exact contract."
+    },
+    {
+      "id": "EA-003-5",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "Sort is stable. Not stated; required to make the expected output deterministic when keys tie."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "No grammar for list/record literals, field access, or the `where` filter clause." },
+    { "category": "LANGUAGE_GAP", "description": "`Sort ... by ... in ascending order` — statement vs expression, mutation vs rebinding, and stability are all unspecified." },
+    { "category": "LANGUAGE_GAP", "description": "No definition of how a list of records is rendered by `Show`; the expected output block is illustrative formatting, not a specified format." },
+    { "category": "MODEL_GAP", "description": "The SM has no node for 'sort in place' vs 'sort producing a new binding'; §4.4 shows sort as a pipeline stage producing a new value, which conflicts with the statement form used here." },
+    { "category": "TEST_GAP", "description": "Expected output is a pretty-printed list; no byte-exact expected output is defined, so the test can only assert on parsed content, not on text." }
+  ],
+  "program": {
+    "bindings": [
+      {
+        "name": "users",
+        "value": {
+          "kind": "list_literal",
+          "elements": [
+            { "kind": "record_literal", "fields": { "name": { "kind": "literal", "value": "Alice", "type": "Text" }, "age": { "kind": "literal", "value": 22, "type": "Number" } } },
+            { "kind": "record_literal", "fields": { "name": { "kind": "literal", "value": "Bob", "type": "Text" }, "age": { "kind": "literal", "value": 16, "type": "Number" } } },
+            { "kind": "record_literal", "fields": { "name": { "kind": "literal", "value": "Charlie", "type": "Text" }, "age": { "kind": "literal", "value": 30, "type": "Number" } } },
+            { "kind": "record_literal", "fields": { "name": { "kind": "literal", "value": "David", "type": "Text" }, "age": { "kind": "literal", "value": 19, "type": "Number" } } }
+          ]
+        }
+      }
+    ],
+    "operations": [
+      {
+        "kind": "filter",
+        "input": "users",
+        "condition": {
+          "kind": "comparison",
+          "left": { "kind": "field_access", "object": "current_item", "field": "age" },
+          "operator": "greater_than_or_equal",
+          "right": { "kind": "literal", "value": 18, "type": "Number" }
+        },
+        "result": "adults"
+      },
+      {
+        "kind": "sort",
+        "input": "adults",
+        "key": { "kind": "field_access", "object": "current_item", "field": "age" },
+        "direction": "ascending",
+        "result": "adults",
+        "in_place": true
+      },
+      { "kind": "display", "input": { "kind": "reference", "name": "adults" } }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

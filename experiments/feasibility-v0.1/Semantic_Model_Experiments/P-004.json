@@ -1,0 +1,81 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-004",
+  "status": "partial",
+  "source": "Let scores be [85, 92, 76, 88, 95]\n\nLet total be 0\n\nFor each score in scores:\n    Set total to total + score\n\nLet average be total / count of scores\n\nShow average\n",
+  "assumptions": [
+    {
+      "id": "EA-004-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Set <name> to <expr>` mutates an existing binding; `Let` creates one. The materials explicitly flag this as unresolved ('不得擅自认定 Let 或 Set 的最终语义')."
+    },
+    {
+      "id": "EA-004-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`For each <var> in <list>:` iterates in list order; `<var>` is scoped to the loop body."
+    },
+    {
+      "id": "EA-004-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`count of <list>` is a built-in aggregate producing the list length as a Number."
+    },
+    {
+      "id": "EA-004-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`/` is floating-point division. `436 / 5 = 87.2`. Integer division semantics are not defined."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "Let vs Set semantics (immutability vs mutability) is explicitly unresolved in the materials; the sample cannot be interpreted without choosing one." },
+    { "category": "LANGUAGE_GAP", "description": "`count of <expr>` is a built-in with no defined name, arity, or typing rule." },
+    { "category": "LANGUAGE_GAP", "description": "Loop variable scope, loop-else behaviour, and empty-list behaviour are undefined." },
+    { "category": "LANGUAGE_GAP", "description": "Division semantics (integer vs float, division by zero) are undefined." },
+    { "category": "MODEL_GAP", "description": "The SM has no explicit node for mutable accumulator state across loop iterations; it must be encoded as a re-binding of `total` inside the loop body, which contradicts an immutable-binding reading of `Let`." },
+    { "category": "TEST_GAP", "description": "Expected output `87.2` is given, but the numeric rendering rule (trailing zeros, integer-valued floats) is unspecified." }
+  ],
+  "program": {
+    "bindings": [
+      { "name": "scores", "value": { "kind": "list_literal", "elements": [
+        { "kind": "literal", "value": 85, "type": "Number" },
+        { "kind": "literal", "value": 92, "type": "Number" },
+        { "kind": "literal", "value": 76, "type": "Number" },
+        { "kind": "literal", "value": 88, "type": "Number" },
+        { "kind": "literal", "value": 95, "type": "Number" }
+      ] } },
+      { "name": "total", "value": { "kind": "literal", "value": 0, "type": "Number" }, "mutable": true }
+    ],
+    "operations": [
+      {
+        "kind": "loop",
+        "iterator": "score",
+        "iterable": { "kind": "reference", "name": "scores" },
+        "body": [
+          {
+            "kind": "assign",
+            "target": "total",
+            "value": {
+              "kind": "binary_op",
+              "operator": "+",
+              "left": { "kind": "reference", "name": "total" },
+              "right": { "kind": "reference", "name": "score" }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "bind",
+        "name": "average",
+        "value": {
+          "kind": "binary_op",
+          "operator": "/",
+          "left": { "kind": "reference", "name": "total" },
+          "right": { "kind": "aggregate", "function": "count", "argument": { "kind": "reference", "name": "scores" } }
+        }
+      },
+      { "kind": "display", "input": { "kind": "reference", "name": "average" } }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}

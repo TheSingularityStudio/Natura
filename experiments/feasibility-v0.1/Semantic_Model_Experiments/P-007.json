@@ -1,0 +1,79 @@
+{
+  "model_version": "0.1-experimental",
+  "sample": "P-007",
+  "status": "translated_and_executed",
+  "source": "Let users be [\n    { name: \"Alice\", email: \"[REDACTED]\" },\n    { name: \"Bob\", email: nothing }\n]\n\nFor each user in users:\n    If user.email is nothing:\n        Show \"Missing email\"\n    Otherwise:\n        Show user.email\n",
+  "assumptions": [
+    {
+      "id": "EA-007-1",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`nothing` is the null literal. The materials list `Nothing` as a candidate base type but never define the literal or its semantics."
+    },
+    {
+      "id": "EA-007-2",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`<expr> is nothing` is the null test. `is` is overloaded for equality and null-testing; no disambiguation rule is given."
+    },
+    {
+      "id": "EA-007-3",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "A record field explicitly set to `nothing` is present-but-null, distinct from an absent field. The materials require distinguishing these but define no syntax for absence."
+    },
+    {
+      "id": "EA-007-4",
+      "label": "EXPERIMENTAL_ASSUMPTION",
+      "text": "`Show` on a Text value prints the text with no decoration."
+    }
+  ],
+  "gaps": [
+    { "category": "LANGUAGE_GAP", "description": "`nothing` literal, `is nothing` test, and the distinction between absent field / null field / empty string / empty list / failed lookup are all undefined." },
+    { "category": "LANGUAGE_GAP", "description": "No null-propagation rule: whether `user.email` on a record lacking `email` is an error, `nothing`, or a diagnostic is unspecified." },
+    { "category": "MODEL_GAP", "description": "The SM lists `Nothing` as a candidate type but has no representation for optionality/nullability of a field, nor for the four-way distinction the sample demands (missing field vs null vs empty vs error)." },
+    { "category": "TEST_GAP", "description": "Expected output is given for the happy path only; no expected behaviour for a record missing the `email` key entirely." }
+  ],
+  "program": {
+    "bindings": [
+      {
+        "name": "users",
+        "value": {
+          "kind": "list_literal",
+          "elements": [
+            { "kind": "record_literal", "fields": {
+              "name": { "kind": "literal", "value": "Alice", "type": "Text" },
+              "email": { "kind": "literal", "value": "[REDACTED]", "type": "Text" }
+            } },
+            { "kind": "record_literal", "fields": {
+              "name": { "kind": "literal", "value": "Bob", "type": "Text" },
+              "email": { "kind": "literal", "value": null, "type": "Nothing" }
+            } }
+          ]
+        }
+      }
+    ],
+    "operations": [
+      {
+        "kind": "loop",
+        "iterator": "user",
+        "iterable": { "kind": "reference", "name": "users" },
+        "body": [
+          {
+            "kind": "conditional",
+            "condition": {
+              "kind": "is_nothing",
+              "operand": { "kind": "field_access", "object": "user", "field": "email" }
+            },
+            "then": [
+              { "kind": "display", "input": { "kind": "literal", "value": "Missing email", "type": "Text" } }
+            ],
+            "otherwise": [
+              { "kind": "display", "input": { "kind": "field_access", "object": "user", "field": "email" } }
+            ]
+          }
+        ]
+      }
+    ],
+    "effects": [
+      { "kind": "stdout_write", "required_permission": "none_declared" }
+    ]
+  }
+}
